@@ -1,0 +1,38 @@
+server:
+  port: 8081
+  servlet:
+    session:
+      timeout: 30m
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:ivtms_db;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: 
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  sql:
+    init:
+      mode: never
+
+  thymeleaf:
+    cache: false
+
+# Custom Application Configurations
+app:
+  ml-service:
+    base-url: http://localhost:5000
+  scheduler:
+    cron: "0 0 0 * * *"
