@@ -6,5 +6,9 @@ todo.md
 ivtm/backend/cookies.txt
 ivtm/backend/error.log
 
+# Ignored agent folders and download scripts
+.agents/
+download_skills.ps1
+
 # Ignored massive folders
 system-prompts-and-models-of-ai-tools/
