@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Reports & Analytics')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:if="${user != null and (user.role == 'ADMIN' or user.role == 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: admin_sidebar('reports')}"></div>
+    <div th:if="${user == null or (user.role != 'ADMIN' and user.role != 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: sidebar('reports')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-graph-up me-2 text-primary"></i>Reports & Analytics</h1>
+                    <p class="text-muted mb-0 small">Generate, view, and export compliance audits, fraud ledgers, AQI and vehicle data reports.</p>
+                </div>
+                <a href="/dashboard/rto" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <!-- Dashboard Summary Metrics (Visible when no specific module is filtered, or as top stats summary) -->
+            <div class="row g-3 mb-4">
+                <!-- Compliance Rate -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="stats-card p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="stats-label text-muted small uppercase d-block mb-1">Global Compliance Rate</span>
+                                <h3 class="stats-value fw-bold mb-0 text-success" th:text="${complianceRate + '%'}">0%</h3>
+                                <small class="text-muted">Target average: 95%</small>
+                            </div>
+                            <div class="stats-icon bg-success bg-opacity-20 text-success p-3 rounded-circle" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-check-circle-fill fs-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Applications Status -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="stats-card p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="stats-label text-muted small uppercase d-block mb-1">Applications Summary</span>
+                                <div class="text-white small">
+                                    Approved: <strong class="text-success" th:text="${approvedAppsCount}">0</strong> | 
+                                    Pending: <strong class="text-warning" th:text="${pendingAppsCount}">0</strong>
+                                </div>
+                                <div class="text-white small">
+                                    Rejected: <strong class="text-danger" th:text="${rejectedAppsCount}">0</strong> |
+                                    Action Required: <strong class="text-info" th:text="${actionRequiredAppsCount}">0</strong>
+                                </div>
+                            </div>
+                            <div class="stats-icon bg-primary bg-opacity-20 text-primary p-3 rounded-circle" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-file-earmark-text fs-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insurance Coverage Gaps -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="stats-card p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="stats-label text-muted small uppercase d-block mb-1">Insurance Gap Count</span>
+                                <h3 class="stats-value fw-bold mb-0 text-danger" th:text="${insuranceGapCount}">0</h3>
+                                <small class="text-muted" th:text="'Out of ' + ${totalVehiclesCount} + ' vehicles'">Active policies missing</small>
+                            </div>
+                            <div class="stats-icon bg-danger bg-opacity-20 text-danger p-3 rounded-circle" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-shield-x fs-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fraud Distribution -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="stats-card p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="stats-label text-muted small uppercase d-block mb-1">Active Fraud Incidents</span>
+                                <h3 class="stats-value fw-bold mb-0 text-warning" th:text="${openFraudCount}">0</h3>
+                                <small class="text-muted">
+                                    Stolen: <strong th:text="${stolenFraudCount}">0</strong> | Fake Ins: <strong th:text="${fakeInsuranceFraudCount}">0</strong>
+                                </small>
+                            </div>
+                            <div class="stats-icon bg-warning bg-opacity-20 text-warning p-3 rounded-circle" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-shield-exclamation fs-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PUC Health -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="stats-card p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="stats-label text-muted small uppercase d-block mb-1">PUC Certificate Status</span>
+                                <div class="text-white small">
+                                    Active Compliant: <strong class="text-success" th:text="${activePucCount}">0</strong>
+                                </div>
+                                <div class="text-white small">
+                                    Expired: <strong class="text-danger" th:text="${expiredPucCount}">0</strong> | 
+                                    Failed Tests: <strong class="text-danger" th:text="${failedPucCount}">0</strong>
+                                </div>
+                            </div>
+                            <div class="stats-icon bg-info bg-opacity-20 text-info p-3 rounded-circle" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-wind fs-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AQI Region Alerts -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="stats-card p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="stats-label text-muted small uppercase d-block mb-1">AQI Severe Region Alerts</span>
+                                <h3 class="stats-value fw-bold mb-0 text-danger" th:text="${aqiAlertCount}">0</h3>
+                                <small class="text-muted">Regions active under warning</small>
+                            </div>
+                            <div class="stats-icon bg-danger bg-opacity-20 text-danger p-3 rounded-circle" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-exclamation-triangle fs-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Panel -->
+            <div class="panel p-4 mb-4">
+                <h5 class="fw-bold text-white mb-3"><i class="bi bi-sliders me-2 text-primary"></i>Custom Report Control Panel</h5>
+                <form th:action="@{/reports}" method="GET">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold text-muted">Select Target Module</label>
+                            <select class="form-select bg-dark border-secondary text-white" name="module" required>
+                                <option value="" disabled th:selected="${module == null}">Choose module…</option>
+                                <option value="applications" th:selected="${module == 'applications'}">Applications Audit</option>
+                                <option value="compliance" th:selected="${module == 'compliance'}">Compliance Statistics</option>
+                                <option value="fraud" th:selected="${module == 'fraud'}">Fraud Case Ledger</option>
+                                <option value="vehicles" th:selected="${module == 'vehicles'}">Vehicle Registry</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold text-muted">Start Date</label>
+                            <input type="date" class="form-control bg-dark border-secondary text-white" name="startDate" th:value="${startDate}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold text-muted">End Date</label>
+                            <input type="date" class="form-control bg-dark border-secondary text-white" name="endDate" th:value="${endDate}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold text-muted">Format Selection</label>
+                            <select class="form-select bg-dark border-secondary text-white" name="format" required>
+                                <option value="screen" th:selected="${format == 'screen'}">On-Screen Preview Grid</option>
+                                <option value="csv" th:selected="${format == 'csv'}">Download CSV File</option>
+                            </select>
+                        </div>
+                        <div class="col-12 d-flex justify-content-end gap-2 mt-3">
+                            <a href="/reports" class="btn btn-outline-secondary rounded-pill px-4">
+                                Reset
+                            </a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold">
+                                <i class="bi bi-file-earmark-bar-graph me-1"></i> Generate Report
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Preview Results Grid -->
+            <div class="panel p-4" th:if="${hasReport}">
+                <div class="d-flex align-items-center justify-content-between mb-3 border-bottom border-secondary pb-3">
+                    <h3 class="fw-bold mb-0 text-white">Report Preview: <span class="text-primary font-monospace" th:text="${module.toUpperCase()}">VEHICLES</span></h3>
+                    <a th:href="@{/reports(module=${module}, startDate=${startDate}, endDate=${endDate}, format='csv')}" class="btn btn-success btn-sm rounded-pill px-4 fw-bold">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Section as CSV
+                    </a>
+                </div>
+
+                <!-- Applications Table -->
+                <div class="table-responsive" th:if="${module == 'applications'}">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>App ID</th>
+                                <th>Applicant Name</th>
+                                <th>Type of Purpose</th>
+                                <th>AI Risk Index</th>
+                                <th>Submitted At</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="a : ${applicationList}">
+                                <td class="font-monospace fw-bold text-info" th:text="${a.appId}">APP-123</td>
+                                <td th:text="${a.applicantName}">Sarvesh Gore</td>
+                                <td th:text="${a.type}">New Registration</td>
+                                <td th:text="${a.fraudRiskScore + '%'}">0%</td>
+                                <td th:text="${a.submittedAt}">2026-06-01</td>
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-1.5"
+                                          th:classappend="${a.status == 'APPROVED' ? 'bg-success' : 'bg-warning text-dark'}"
+                                          th:text="${a.status}">PENDING</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(applicationList)}">
+                                <td colspan="6" class="text-center py-4 text-muted">No applications found on file.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Compliance Table -->
+                <div class="table-responsive" th:if="${module == 'compliance'}">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Plate Registration</th>
+                                <th>Owner</th>
+                                <th>Score</th>
+                                <th>Insurance</th>
+                                <th>PUC Status</th>
+                                <th>Overall Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="c : ${complianceList}">
+                                <td class="font-monospace fw-bold text-info" th:text="${c.registrationNumber}">MH-12</td>
+                                <td th:text="${c.ownerName}">Sarvesh Gore</td>
+                                <td class="fw-bold" th:text="${c.complianceScore + '%'}">100%</td>
+                                <td th:text="${c.insuranceStatus}">VERIFIED</td>
+                                <td th:text="${c.pucStatus}">ACTIVE</td>
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-1.5"
+                                          th:classappend="${c.overallStatus == 'COMPLIANT' ? 'bg-success' : 'bg-danger'}"
+                                          th:text="${c.overallStatus}">COMPLIANT</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(complianceList)}">
+                                <td colspan="6" class="text-center py-4 text-muted">No compliance records found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Fraud Table -->
+                <div class="table-responsive" th:if="${module == 'fraud'}">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Case ID</th>
+                                <th>Vehicle Plate</th>
+                                <th>Suspicion Trigger</th>
+                                <th>Severity</th>
+                                <th>Review Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="f : ${fraudList}">
+                                <td class="font-monospace fw-bold text-danger" th:text="${f.caseNumber}">FRD-1</td>
+                                <td class="font-monospace" th:text="${f.vehicleNo}">MH-12</td>
+                                <td th:text="${f.flagType}">Stolen Vehicle</td>
+                                <td th:text="${f.severity}">High</td>
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-1.5"
+                                          th:classappend="${f.status == 'Resolved' ? 'bg-success' : 'bg-warning text-dark'}"
+                                          th:text="${f.status}">Open</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(fraudList)}">
+                                <td colspan="5" class="text-center py-4 text-muted">No fraud cases reported.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Vehicles Table -->
+                <div class="table-responsive" th:if="${module == 'vehicles'}">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Plate Registration</th>
+                                <th>Manufacturer & Model</th>
+                                <th>Fuel Type</th>
+                                <th>Year</th>
+                                <th>Owner</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v : ${vehicleList}">
+                                <td class="font-monospace fw-bold text-info" th:text="${v.registrationNumber}">MH-12</td>
+                                <td th:text="${v.manufacturer + ' ' + v.model}">Tata Nexon</td>
+                                <td th:text="${v.fuelType}">Electric</td>
+                                <td th:text="${v.manufacturingYear}">2026</td>
+                                <td th:text="${v.owner != null ? v.owner.fullName : 'N/A'}">Sarvesh Gore</td>
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-1.5"
+                                          th:classappend="${v.status == 'COMPLIANT' ? 'bg-success' : 'bg-danger'}"
+                                          th:text="${v.status}">COMPLIANT</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(vehicleList)}">
+                                <td colspan="6" class="text-center py-4 text-muted">No vehicles registered.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <!-- Empty State / Welcome Screen when no module is filtered -->
+            <div class="panel p-5 text-center" th:if="${!hasReport}">
+                <i class="bi bi-file-earmark-bar-graph text-muted d-block mb-3" style="font-size: 3rem; opacity: 0.5;"></i>
+                <h4 class="fw-bold text-white mb-2">Audit Report Generator Idle</h4>
+                <p class="text-muted small">Choose a target module above, specify optional date ranges, select your preferred output format, and run the query to load previews and download files.</p>
+                <div class="d-flex justify-content-center gap-3 mt-4">
+                    <a th:href="@{/reports(module='applications', format='csv')}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                        <i class="bi bi-download me-1"></i> Export Applications CSV
+                    </a>
+                    <a th:href="@{/reports(module='compliance', format='csv')}" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                        <i class="bi bi-download me-1"></i> Export Compliance CSV
+                    </a>
+                    <a th:href="@{/reports(module='fraud', format='csv')}" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                        <i class="bi bi-download me-1"></i> Export Fraud Cases CSV
+                    </a>
+                    <a th:href="@{/reports(module='vehicles', format='csv')}" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                        <i class="bi bi-download me-1"></i> Export Vehicles CSV
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

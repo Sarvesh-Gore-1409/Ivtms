@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('User Directory')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: admin_sidebar('user-directory')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-people me-2 text-primary"></i>Personnel Directory</h1>
+                    <p class="text-muted mb-0 small">Provision, manage, deactivate, or upgrade roles and departments for citizens and officials.</p>
+                </div>
+            </div>
+
+            <!-- Filters Bar -->
+            <div class="glass-panel p-4 mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+                            <input type="text" id="userSearch" class="form-control bg-dark border-secondary text-white" placeholder="Search by name, email..." oninput="filterUsers()">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <select id="roleFilter" class="form-select bg-dark border-secondary text-white" onchange="filterUsers()">
+                            <option value="">-- All Roles --</option>
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="RTO">RTO OFFICER</option>
+                            <option value="INSPECTOR">INSPECTOR / AUDITOR</option>
+                            <option value="CITIZEN">CITIZEN</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select id="statusFilter" class="form-select bg-dark border-secondary text-white" onchange="filterUsers()">
+                            <option value="">-- All Statuses --</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="INACTIVE">INACTIVE</option>
+                            <option value="SUSPENDED">SUSPENDED</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Users Directory List -->
+            <div class="glass-panel p-4">
+                <div class="table-responsive">
+                    <table class="modern-table" id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>Identity</th>
+                                <th>Username / Email</th>
+                                <th>Role</th>
+                                <th>Department</th>
+                                <th>Contact Number</th>
+                                <th>Account Status</th>
+                                <th>Last Login</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="userItem : ${users}" class="user-row" 
+                                th:data-fullname="${userItem.fullName}" 
+                                th:data-email="${userItem.email}" 
+                                th:data-role="${userItem.role}" 
+                                th:data-status="${userItem.status}">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="avatar bg-primary" th:text="${#strings.substring(userItem.fullName,0,2).toUpperCase()}">US</div>
+                                        <span class="fw-bold text-white" th:text="${userItem.fullName}">User Name</span>
+                                    </div>
+                                </td>
+                                <td class="font-mono text-muted" th:text="${userItem.email}">user@email.com</td>
+                                <td>
+                                    <span class="badge-pill bg-info bg-opacity-20 text-info border border-info border-opacity-30" th:text="${userItem.role}">CITIZEN</span>
+                                </td>
+                                <td class="text-muted" th:text="${userItem.department != null and !userItem.department.isEmpty() ? userItem.department : 'N/A'}">Department</td>
+                                <td class="text-muted" th:text="${userItem.phone != null and !userItem.phone.isEmpty() ? userItem.phone : 'N/A'}">Phone</td>
+                                <td>
+                                    <span class="badge-pill" 
+                                          th:classappend="${userItem.status == 'Active' || userItem.status == 'ACTIVE' ? 'bg-success bg-opacity-20 text-success border border-success border-opacity-30' : (userItem.status == 'Suspended' || userItem.status == 'SUSPENDED' ? 'bg-danger bg-opacity-20 text-danger border border-danger border-opacity-30' : 'bg-secondary bg-opacity-20 text-secondary border border-secondary border-opacity-30')}"
+                                          th:text="${userItem.status != null ? userItem.status.toUpperCase() : 'INACTIVE'}">ACTIVE</span>
+                                </td>
+                                <td class="text-muted" th:text="${userItem.lastLoginAt != null ? #temporals.format(userItem.lastLoginAt, 'dd MMM yyyy, hh:mm a') : 'Never'}">Date</td>
+                                <td class="text-end action-column">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <button class="btn-action btn-view" th:onclick="viewProfile([[${userItem.fullName}]], [[${userItem.email}]])">
+                                            <i class="bi bi-eye"></i> View
+                                        </button>
+                                        <button class="btn-action btn-edit" th:onclick="editRole([[${userItem.id}]], [[${userItem.role}]])">
+                                            <i class="bi bi-pencil"></i> Role
+                                        </button>
+                                        <button class="btn-action btn-deactivate" th:onclick="deactivateUser([[${userItem.id}]])">
+                                            <i class="bi bi-person-x"></i> Deactivate
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(users)}">
+                                <td colspan="8" class="text-center py-4 text-muted">No users found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        function filterUsers() {
+            const query = document.getElementById('userSearch').value.toLowerCase();
+            const role = document.getElementById('roleFilter').value.toLowerCase();
+            const status = document.getElementById('statusFilter').value.toLowerCase();
+            
+            document.querySelectorAll('.user-row').forEach(row => {
+                const name = row.dataset.fullname.toLowerCase();
+                const email = row.dataset.email.toLowerCase();
+                const rowRole = row.dataset.role.toLowerCase();
+                const rowStatus = row.dataset.status.toLowerCase();
+                
+                const matchesQuery = name.includes(query) || email.includes(query);
+                const matchesRole = !role || rowRole === role;
+                const matchesStatus = !status || rowStatus === status;
+                
+                if (matchesQuery && matchesRole && matchesStatus) {
+                    row.classList.remove('d-none');
+                } else {
+                    row.classList.add('d-none');
+                }
+            });
+        }
+
+        function viewProfile(name, email) {
+            Swal.fire({
+                title: 'User Profile Details',
+                html: `<div class='text-start'><p><strong>Name:</strong> ${name}</p><p><strong>Email:</strong> ${email}</p></div>`,
+                icon: 'info',
+                confirmButtonColor: '#3b82f6'
+            });
+        }
+
+        function editRole(userId, currentRole) {
+            Swal.fire({
+                title: 'Change User Role',
+                input: 'select',
+                inputOptions: {
+                    'CITIZEN': 'CITIZEN',
+                    'RTO': 'RTO OFFICER',
+                    'INSPECTOR': 'PUC INSPECTOR',
+                    'ADMIN': 'SYSTEM ADMIN'
+                },
+                inputValue: currentRole,
+                showCancelButton: true,
+                confirmButtonColor: '#3b82f6',
+                confirmButtonText: 'Update Role',
+                cancelButtonColor: '#ef4444'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire('Updated', 'User role change request simulated.', 'success');
+                }
+            });
+        }
+
+        function deactivateUser(userId) {
+            Swal.fire({
+                title: 'Deactivate Account?',
+                text: 'Are you sure you want to deactivate this account?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#334155',
+                confirmButtonText: 'Yes, deactivate'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire('Deactivated', 'User account deactivation simulated.', 'success');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

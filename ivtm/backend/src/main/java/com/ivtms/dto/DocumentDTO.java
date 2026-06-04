@@ -544,6 +544,18 @@ public class DocumentDTO {
         return result;
     }
 
+    public java.lang.String getType() {
+        return this.documentType;
+    }
+
+    public java.lang.String getNumber() {
+        return this.documentNumber;
+    }
+
+    public java.lang.String getFilePath() {
+        return this.fileUrl;
+    }
+
     @java.lang.Override
     @java.lang.SuppressWarnings("all")
     @lombok.Generated

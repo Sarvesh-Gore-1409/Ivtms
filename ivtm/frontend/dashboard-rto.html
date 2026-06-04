@@ -1035,7 +1035,6 @@
 
   // Approve application
   async function approveApp(btn, appId) {
-    if (!confirm('Approve application ' + appId + '?')) return;
     try {
       const res = await fetch(`/api/applications/${appId}/status?status=APPROVED`, { method: 'PUT' });
       if (res.ok) {
@@ -1327,7 +1326,6 @@
   }
 
   async function approveApp(btn, appId) {
-    if (!confirm('Approve application ' + appId + '?')) return;
     try {
       const res = await fetch(`/api/rto/applications/${appId}/approve`, { method: 'POST' });
       if (res.ok) {

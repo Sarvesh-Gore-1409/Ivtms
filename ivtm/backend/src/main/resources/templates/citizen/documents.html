@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{citizen/layout :: head('Documents - Citizen Dashboard')}">
+</head>
+<body>
+    <div th:replace="~{citizen/sidebar :: sidebar}"></div>
+    <div class="main-wrapper">
+        <header th:replace="~{citizen/layout :: topbar}"></header>
+        <main class="content-area">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="h4 fw-800 mb-0">Document Vault</h2>
+                <button class="btn btn-premium shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                    <i class="bi bi-upload me-2"></i>Upload Document
+                </button>
+            </div>
+
+            <ul class="nav nav-pills mb-4 gap-2" id="documentTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active rounded-pill px-4" id="citizen-docs-tab" data-bs-toggle="pill" data-bs-target="#citizen-docs" type="button" role="tab">Citizen Documents</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-pill px-4" id="vehicle-docs-tab" data-bs-toggle="pill" data-bs-target="#vehicle-docs" type="button" role="tab">Vehicle Documents</button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="documentTabsContent">
+                <!-- Citizen Documents -->
+                <div class="tab-pane fade show active" id="citizen-docs" role="tabpanel">
+                    <div class="glass-panel">
+                        <h5 class="fw-bold mb-4">My Identity & Profile Documents</h5>
+                        <div class="table-responsive">
+                            <table class="modern-table">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Document Number</th>
+                                        <th>Expiry Date</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="doc : ${documents}" th:if="${doc.vehicleId == null}">
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="bi bi-file-earmark-text text-primary fs-5"></i>
+                                                <span class="fw-bold" th:text="${doc.type}">Identity Proof</span>
+                                            </div>
+                                        </td>
+                                        <td th:text="${doc.number}">Aadhaar...</td>
+                                        <td th:text="${doc.expiryDate != null ? #temporals.format(doc.expiryDate, 'dd MMM yyyy') : 'N/A'}">N/A</td>
+                                        <td>
+                                            <span th:class="'badge-pill ' + (${doc.status == 'VERIFIED' ? 'badge-success' : (doc.status == 'REJECTED' ? 'badge-danger' : 'badge-warning')})"
+                                                  th:text="${doc.status}">PENDING</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="btn-group">
+                                                <a th:href="@{/api/documents/download/{filename}(filename=${doc.filePath})}" class="btn btn-sm btn-outline-primary" target="_blank" title="View/Download"><i class="bi bi-eye"></i></a>
+                                                <button class="btn btn-sm btn-outline-danger" th:onclick="'deleteDocument(' + ${doc.id} + ')'" title="Delete"><i class="bi bi-trash"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(documents.?[vehicleId == null])}">
+                                        <td colspan="5" class="text-center py-4 text-muted">No citizen documents found. Please upload your identity proof.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vehicle Documents -->
+                <div class="tab-pane fade" id="vehicle-docs" role="tabpanel">
+                    <div class="row g-4">
+                        <div class="col-12" th:each="vehicle : ${vehicles}">
+                            <div class="glass-panel">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h5 class="fw-bold mb-0"><i class="bi bi-car-front-fill me-2 text-primary"></i> <span th:text="${vehicle.registrationNumber}">MH-12-AB-1234</span></h5>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="modern-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Type</th>
+                                                <th>Document Number</th>
+                                                <th>Provider</th>
+                                                <th>Expiry Date</th>
+                                                <th>Status</th>
+                                                <th class="text-end">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="doc : ${documents}" th:if="${doc.vehicleId == vehicle.id}">
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <i th:class="'bi fs-5 text-primary ' + (${doc.type == 'RC' ? 'bi-card-heading' : (doc.type == 'Insurance' ? 'bi-shield-check' : 'bi-file-earmark-pdf')})"></i>
+                                                        <span class="fw-bold" th:text="${doc.type}">RC</span>
+                                                    </div>
+                                                </td>
+                                                <td th:text="${doc.number}">DOC1234</td>
+                                                <td th:text="${doc.provider ?: 'N/A'}">Provider</td>
+                                                <td th:text="${doc.expiryDate != null ? #temporals.format(doc.expiryDate, 'dd MMM yyyy') : 'N/A'}">12 May 2025</td>
+                                                <td>
+                                                    <span th:class="'badge-pill ' + (${doc.status == 'VERIFIED' ? 'badge-success' : (doc.status == 'REJECTED' ? 'badge-danger' : 'badge-warning')})"
+                                                          th:text="${doc.status}">PENDING</span>
+                                                </td>
+                                                <td class="text-end">
+                                                    <div class="btn-group">
+                                                        <a th:href="@{/api/documents/download/{filename}(filename=${doc.filePath})}" class="btn btn-sm btn-outline-primary" target="_blank" title="View/Download"><i class="bi bi-eye"></i></a>
+                                                        <button class="btn btn-sm btn-outline-danger" th:onclick="'deleteDocument(' + ${doc.id} + ')'" title="Delete"><i class="bi bi-trash"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <tr th:if="${#lists.isEmpty(documents.?[vehicleId == #root.vehicle.id])}">
+                                                <td colspan="6" class="text-center py-4 text-muted">No documents found for this vehicle.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12" th:if="${#lists.isEmpty(vehicles)}">
+                            <div class="glass-panel text-center py-5">
+                                <div class="mb-3"><i class="bi bi-car-front text-muted" style="font-size: 3rem;"></i></div>
+                                <h5 class="fw-bold">No Vehicles Registered</h5>
+                                <p class="text-muted">Register or link a vehicle to manage its documents.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div th:replace="~{citizen/layout :: modals}"></div>
+    <th:block th:replace="~{citizen/layout :: scripts}"></th:block>
+</body>
+</html>

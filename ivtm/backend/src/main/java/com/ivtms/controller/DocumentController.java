@@ -94,6 +94,7 @@ public class DocumentController {
     }
 
     @GetMapping("/download/{filename}")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public ResponseEntity<Resource> downloadFile(@PathVariable String filename) {
         try {
             Path file = Paths.get("uploads/documents").resolve(filename);

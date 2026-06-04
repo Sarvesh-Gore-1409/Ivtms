@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{citizen/layout :: head('Register Vehicle - Citizen Dashboard')}">
+</head>
+<body>
+    <div th:replace="~{citizen/sidebar :: sidebar}"></div>
+    <div class="main-wrapper">
+        <header th:replace="~{citizen/layout :: topbar}"></header>
+        <main class="content-area">
+            <h2 class="fw-800 mb-4">New Vehicle Registration</h2>
+            
+            <div class="glass-panel">
+                <!-- Progress Bar -->
+                <div class="registration-progress mb-5 d-flex justify-content-between position-relative mx-auto" style="max-width: 500px;">
+                    <div class="progress-line" style="position: absolute; top: 15px; left: 0; right: 0; height: 2px; background: var(--border-color); z-index: 0;">
+                        <div id="registrationProgressBar" style="width: 0%; height: 100%; background: var(--primary-accent); transition: width 0.3s;"></div>
+                    </div>
+                    <div class="progress-step active" data-step="1">
+                        <div class="step-num">1</div>
+                        <div class="step-label">Basic</div>
+                    </div>
+                    <div class="progress-step" data-step="2">
+                        <div class="step-num">2</div>
+                        <div class="step-label">Technical</div>
+                    </div>
+                    <div class="progress-step" data-step="3">
+                        <div class="step-num">3</div>
+                        <div class="step-label">Documents</div>
+                    </div>
+                </div>
+
+                <form id="registrationForm">
+                    <!-- Step 1: Basic Details -->
+                    <div class="registration-step active" id="step1">
+                        <h5 class="fw-bold mb-4 text-primary">Step 1: Owner & Vehicle details</h5>
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Owner Full Name (As per ID)</label>
+                                <input type="text" class="form-control" name="applicantName" th:value="${user != null ? user.fullName : ''}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Vehicle Type</label>
+                                <select class="form-select" name="vehicleType" required>
+                                    <option value="Two Wheeler">Two Wheeler</option>
+                                    <option value="Four Wheeler (Sedan)">Four Wheeler (Sedan)</option>
+                                    <option value="Four Wheeler (SUV)">Four Wheeler (SUV)</option>
+                                    <option value="Commercial">Commercial Vehicle</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Manufacturer</label>
+                                <input type="text" class="form-control" name="manufacturer" placeholder="e.g. Honda, Tesla, Tata" required>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Vehicle Model</label>
+                                <input type="text" class="form-control" name="vehicleModel" placeholder="e.g. City ZX 2024" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Aadhaar Number</label>
+                                <input type="text" class="form-control" name="aadhaarNumber" placeholder="12-digit Aadhaar" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Phone Number</label>
+                                <input type="text" class="form-control" name="phoneNumber" placeholder="10-digit Mobile" required>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Residential Address</label>
+                                <textarea class="form-control" name="address" rows="2" placeholder="Full address as per proof" required></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Technical Details -->
+                    <div class="registration-step" id="step2" style="display: none;">
+                        <h5 class="fw-bold mb-4 text-primary">Step 2: Technical Specifications</h5>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Engine Number</label>
+                                <input type="text" class="form-control" name="engineNumber" placeholder="Look on engine block" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Chassis Number</label>
+                                <input type="text" class="form-control" name="chassisNumber" placeholder="17-digit VIN" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Fuel Type</label>
+                                <select class="form-select" name="fuelType" required>
+                                    <option value="Petrol">Petrol</option>
+                                    <option value="Diesel">Diesel</option>
+                                    <option value="Electric">Electric</option>
+                                    <option value="CNG">CNG</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Manufacturing Year</label>
+                                <input type="number" class="form-control" name="manufacturingYear" min="2000" max="2025" value="2024" required>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Insurance Company & Policy No (Optional)</label>
+                                <input type="text" class="form-control" name="insuranceDetails" placeholder="e.g. HDFC Ergo - POL123456">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Documents -->
+                    <div class="registration-step" id="step3" style="display: none;">
+                        <h5 class="fw-bold mb-4 text-primary">Step 3: Document Uploads</h5>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Identity Proof (PDF/JPG)</label>
+                                <input type="file" class="form-control" name="identityProof" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Address Proof (PDF/JPG)</label>
+                                <input type="file" class="form-control" name="addressProof" required>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Vehicle Invoice (from Dealer)</label>
+                                <input type="file" class="form-control" name="vehicleInvoice" required>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="p-3 bg-info bg-opacity-10 rounded-4 border border-info border-opacity-25">
+                                    <div class="d-flex gap-3 align-items-center">
+                                        <i class="bi bi-info-circle-fill text-info fs-4"></i>
+                                        <div class="small text-info">
+                                            <strong>Note:</strong> All documents must be clear and legible. Max size 5MB per file.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="d-flex gap-3 mt-5">
+                    <button class="btn btn-light rounded-pill px-4 fw-bold" id="regPrevBtn" style="display: none;" onclick="changeRegStep(-1)">Previous</button>
+                    <button class="btn btn-premium flex-grow-1" id="regNextBtn" onclick="changeRegStep(1)">Continue to Technical Info</button>
+                    <button class="btn btn-success flex-grow-1" id="regSubmitBtn" style="display: none;" onclick="submitRegistration()">Submit Application</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div th:replace="~{citizen/layout :: modals}"></div>
+    <th:block th:replace="~{citizen/layout :: scripts}"></th:block>
+</body>
+</html>

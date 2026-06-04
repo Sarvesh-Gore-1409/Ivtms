@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Fraud & Anomalies Hub')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: sidebar('fraud')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-shield-exclamation me-2 text-danger"></i>Fraud &amp; Anomalies Claims Hub</h1>
+                    <p class="text-muted mb-0 small">Investigate double-registrations, fake insurance claims, stolen vehicle listings, and suspicious activities.</p>
+                </div>
+                <a href="/dashboard/rto" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <!-- Fraud Stats row -->
+            <div class="compliance-cards-grid mb-4">
+                <div class="comp-card comp-card-red">
+                    <div class="comp-card-icon"><i class="bi bi-exclamation-octagon"></i></div>
+                    <div>
+                        <div class="comp-card-value" th:text="${escalatedFraudCount ?: '0'}">0</div>
+                        <div class="comp-card-label">Escalated Cases</div>
+                    </div>
+                </div>
+                <div class="comp-card comp-card-orange">
+                    <div class="comp-card-icon"><i class="bi bi-radioactive"></i></div>
+                    <div>
+                        <div class="comp-card-value" th:text="${stolenCount ?: '0'}">0</div>
+                        <div class="comp-card-label">Stolen Vehicles Reported</div>
+                    </div>
+                </div>
+                <div class="comp-card comp-card-blue">
+                    <div class="comp-card-icon"><i class="bi bi-shield-slash"></i></div>
+                    <div>
+                        <div class="comp-card-value" th:text="${fakeInsuranceCount ?: '0'}">0</div>
+                        <div class="comp-card-label">Fake Insurances Flagged</div>
+                    </div>
+                </div>
+                <div class="comp-card comp-card-purple">
+                    <div class="comp-card-icon"><i class="bi bi-files"></i></div>
+                    <div>
+                        <div class="comp-card-value" th:text="${duplicateRCCount ?: '0'}">0</div>
+                        <div class="comp-card-label">Duplicate RCs Detected</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" style="border-bottom: 3px solid var(--danger-color);">
+                <!-- Filter Panel -->
+                <div id="filterPanel" class="filter-panel" th:style="${status != null or fraudType != null or minRiskScore != null} ? 'display:block;' : 'display:none;'">
+                    <form th:action="@{/fraud-claims}" method="GET">
+                        <div class="filter-group">
+                            <label>Fraud Type</label>
+                            <select name="fraudType" class="form-select">
+                                <option value="">All Types</option>
+                                <option value="Stolen Vehicle" th:selected="${fraudType == 'Stolen Vehicle'}">Stolen Vehicle</option>
+                                <option value="Fake Insurance" th:selected="${fraudType == 'Fake Insurance'}">Fake Insurance</option>
+                                <option value="Duplicate RC" th:selected="${fraudType == 'Duplicate RC'}">Duplicate RC</option>
+                                <option value="Other" th:selected="${fraudType == 'Other'}">Other</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Min Risk Score (%)</label>
+                            <input type="number" name="minRiskScore" class="form-control" min="0" max="100" placeholder="e.g. 50" th:value="${minRiskScore}"/>
+                        </div>
+                        <div class="filter-group">
+                            <label>Status</label>
+                            <select name="status" class="form-select">
+                                <option value="">All Statuses</option>
+                                <option value="Open" th:selected="${status == 'Open'}">Open</option>
+                                <option value="Escalated" th:selected="${status == 'Escalated'}">Escalated</option>
+                                <option value="Resolved" th:selected="${status == 'Resolved'}">Resolved</option>
+                                <option value="Blacklisted" th:selected="${status == 'Blacklisted'}">Blacklisted</option>
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger rounded-pill px-3">Apply</button>
+                            <a th:href="@{/fraud-claims}" class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center justify-content-center" style="text-decoration: none;">Clear</a>
+                        </div>
+                    </form>
+                </div>
+                <div class="panel-header flex-column align-items-stretch gap-3">
+                    <div class="d-flex justify-content-between align-items-center w-100">
+                        <h2 class="panel-title">Active Fraud &amp; Anomalies Claims Ledger</h2>
+                        <button class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="location.reload()">
+                            <i class="bi bi-arrow-clockwise"></i> Audit Claim Queue
+                        </button>
+                    </div>
+                    
+                    <!-- Search & Filter Bar -->
+                    <div class="row g-2 align-items-center w-100 border-top pt-3 border-secondary">
+                        <div class="col-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text text-muted"><i class="bi bi-search"></i></span>
+                                <input type="text" id="fraud-search-text" class="form-control" placeholder="Search Case ID / RC Number..." oninput="filterFraudTable()">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <select id="fraud-filter-type" class="form-select" onchange="filterFraudTable()">
+                                <option value="">-- All Types --</option>
+                                <option value="Stolen Vehicle">Stolen Vehicle</option>
+                                <option value="Fake Insurance">Fake Insurance</option>
+                                <option value="Duplicate RC">Duplicate RC</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select id="fraud-filter-status" class="form-select" onchange="filterFraudTable()">
+                                <option value="">-- All Statuses --</option>
+                                <option value="Open">Open</option>
+                                <option value="Escalated">Escalated</option>
+                                <option value="Resolved">Resolved</option>
+                                <option value="Blacklisted">Blacklisted</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive mt-3">
+                    <table class="table" id="fraud-table">
+                        <thead>
+                            <tr>
+                                <th>Case ID</th>
+                                <th>Fraud Type</th>
+                                <th>Vehicle Registration</th>
+                                <th>Owner Name</th>
+                                <th>Risk Score</th>
+                                <th>Reported Date</th>
+                                <th>Investigation Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fraud-tbody">
+                            <tr th:each="c : ${allFraudCases}" 
+                                th:id="'fraud-row-' + ${c.id}"
+                                th:data-status="${c.status}"
+                                th:data-type="${c.flagType}"
+                                th:data-registration="${c.vehicleNo}"
+                                th:data-owner="${c.reportedBy}">
+                                <td class="fw-bold font-monospace" th:text="${c.caseNumber}">FRD-101</td>
+                                <td>
+                                    <span class="badge bg-danger" th:text="${c.flagType}">Fake Insurance</span>
+                                </td>
+                                <td class="font-monospace text-info fw-semibold" th:text="${c.vehicleNo}">MH-12-AB-1234</td>
+                                <td th:text="${c.reportedBy}">John Doe</td>
+                                <td>
+                                    <span class="risk-badge" 
+                                          th:classappend="${c.riskScore != null and c.riskScore > 75 ? 'risk-high' : (c.riskScore != null and c.riskScore > 40 ? 'risk-medium' : 'risk-low')}"
+                                          th:text="${c.riskScore} + '%'">80%</span>
+                                </td>
+                                <td th:text="${#temporals.format(c.reportedDate, 'dd MMM yyyy, hh:mm a')}">02 Jun 2026, 12:00 PM</td>
+                                <td>
+                                    <span class="badge-status" 
+                                          th:classappend="${c.status == 'Resolved' ? 'status-compliant' : (c.status == 'Blacklisted' || c.status == 'Escalated' ? 'status-noncompliant' : 'status-review')}"
+                                          th:text="${c.status}">Open</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <button class="btn btn-xs btn-outline-danger py-1 px-2" style="font-size: 0.75rem;" th:onclick="'updateFraudStatus(' + ${c.id} + ', \'Escalated\')'" title="Escalate / Open">
+                                            <i class="bi bi-shield-alert"></i> Escalate
+                                        </button>
+                                        <button class="btn btn-xs btn-outline-success py-1 px-2" style="font-size: 0.75rem;" th:onclick="'updateFraudStatus(' + ${c.id} + ', \'Resolved\')'" title="Resolve Claims">
+                                            <i class="bi bi-shield-check"></i> Resolve
+                                        </button>
+                                        <button class="btn btn-xs btn-outline-dark py-1 px-2 text-white" style="font-size: 0.75rem;" th:onclick="'updateFraudStatus(' + ${c.id} + ', \'Blacklisted\')'" title="Blacklist Vehicle">
+                                            <i class="bi bi-slash-circle"></i> Blacklist
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(allFraudCases)}">
+                                <td colspan="8" class="text-center py-5 text-muted">
+                                    <i class="bi bi-shield-check mb-3 d-block" style="font-size: 2.5rem; opacity: 0.5; color: var(--success-color);"></i>
+                                    <p>No active fraud cases listed! System is secure.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        function filterFraudTable() {
+            const q = (document.getElementById('fraud-search-text')?.value || '').toLowerCase().trim();
+            const type = document.getElementById('fraud-filter-type')?.value || '';
+            const status = document.getElementById('fraud-filter-status')?.value || '';
+            
+            const rows = document.querySelectorAll('#fraud-tbody tr');
+            rows.forEach(row => {
+                if (row.cells.length === 1) return;
+                
+                const caseNo = row.cells[0].textContent.toLowerCase();
+                const regNo = row.dataset.registration || '';
+                const owner = row.dataset.owner || '';
+                const rowStatus = row.dataset.status || '';
+                const rowType = row.dataset.type || '';
+                
+                let match = true;
+                if (q) {
+                    const searchStr = [caseNo, regNo, owner].join(' ').toLowerCase();
+                    if (!searchStr.includes(q)) match = false;
+                }
+                if (status && rowStatus !== status) match = false;
+                if (type && rowType !== type) match = false;
+                
+                row.style.display = match ? '' : 'none';
+            });
+        }
+
+        async function updateFraudStatus(caseId, newStatus) {
+            const result = await Swal.fire({
+                title: `Change Status to ${newStatus}?`,
+                text: `Are you sure you want to mark this fraud case as ${newStatus}?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3b82f6',
+                confirmButtonText: 'Yes, Update'
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                Swal.fire({
+                    title: 'Saving...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+                
+                const response = await fetch(`/api/fraud/${caseId}/status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus, remarks: 'Updated by RTO officer' })
+                });
+
+                if (response.ok) {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: `Case #${caseId} marked as ${newStatus}.`,
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', 'Failed to update fraud case status.', 'error');
+                }
+            } catch (e) {
+                Swal.fire('Error', 'Network error occurred.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

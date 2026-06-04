@@ -25,7 +25,10 @@ public class ExpiryCheckScheduler {
     @Autowired
     private NotificationRepository notificationRepository;
 
-    @Scheduled(cron = "${app.scheduler.cron}")
+    @Autowired
+    private com.ivtms.service.NotificationService notificationService;
+
+    @Scheduled(cron = "0 0 8 * * *")
     @Transactional
     public void checkExpiries() {
         log.info("Starting daily expiry check at: {}", LocalDateTime.now());
@@ -37,33 +40,72 @@ public class ExpiryCheckScheduler {
     }
 
     private void checkInsuranceExpiries(LocalDate today) {
-        List<InsurancePolicy> expiredPolicies = policyRepository.findAll().stream().filter(p -> p.getExpiryDate().isBefore(today) && !"EXPIRED".equals(p.getStatus())).toList();
-        for (InsurancePolicy policy : expiredPolicies) {
-            policy.setStatus("EXPIRED");
-            policyRepository.save(policy);
-            createNotification(policy.getVehicle().getOwner(), "Your insurance policy " + policy.getPolicyNumber() + " has expired.", "INSURANCE_EXPIRY");
+        List<InsurancePolicy> expiringSoonPolicies = policyRepository.findAll().stream()
+                .filter(p -> p.getExpiryDate() != null && !p.getExpiryDate().isBefore(today) && p.getExpiryDate().isBefore(today.plusDays(31)))
+                .toList();
+        for (InsurancePolicy policy : expiringSoonPolicies) {
+            boolean alreadyNotified = notificationRepository.findAll().stream().anyMatch(n -> 
+                policy.getId().equals(n.getRelatedEntityId()) && "INSURANCE".equals(n.getRelatedEntityType()));
+            if (!alreadyNotified && policy.getVehicle() != null && policy.getVehicle().getOwner() != null) {
+                String regNo = policy.getVehicle().getRegistrationNumber();
+                String policyNo = policy.getPolicyNumber();
+                String expiryDate = policy.getExpiryDate().toString();
+                String msg = "Your insurance policy " + policyNo + " for vehicle " + regNo + " is expiring on " + expiryDate + ". Please renew it soon.";
+                notificationService.createNotification(
+                    policy.getVehicle().getOwner().getId(),
+                    "Insurance Expiry Warning",
+                    msg,
+                    com.ivtms.entity.NotificationType.WARNING,
+                    policy.getId(),
+                    "INSURANCE"
+                );
+            }
         }
     }
 
     private void checkPUCExpiries(LocalDate today) {
-        List<PUCCertificate> expiredPUCs = pucRepository.findAll().stream().filter(p -> p.getExpiryDate().isBefore(today) && !"EXPIRED".equals(p.getStatus())).toList();
-        for (PUCCertificate puc : expiredPUCs) {
-            puc.setStatus("EXPIRED");
-            pucRepository.save(puc);
-            createNotification(puc.getVehicle().getOwner(), "Your PUC certificate " + puc.getCertificateNumber() + " has expired.", "PUC_EXPIRY");
+        List<PUCCertificate> expiringSoonPUCs = pucRepository.findAll().stream()
+                .filter(p -> p.getExpiryDate() != null && !p.getExpiryDate().isBefore(today) && p.getExpiryDate().isBefore(today.plusDays(31)))
+                .toList();
+        for (PUCCertificate puc : expiringSoonPUCs) {
+            boolean alreadyNotified = notificationRepository.findAll().stream().anyMatch(n -> 
+                puc.getId().equals(n.getRelatedEntityId()) && "PUC".equals(n.getRelatedEntityType()));
+            if (!alreadyNotified && puc.getVehicle() != null && puc.getVehicle().getOwner() != null) {
+                String regNo = puc.getVehicle().getRegistrationNumber();
+                String expiryDate = puc.getExpiryDate().toString();
+                String msg = "Your PUC certificate for vehicle " + regNo + " expires on " + expiryDate + ". Please get a new PUC test.";
+                notificationService.createNotification(
+                    puc.getVehicle().getOwner().getId(),
+                    "PUC Expiry Warning",
+                    msg,
+                    com.ivtms.entity.NotificationType.WARNING,
+                    puc.getId(),
+                    "PUC"
+                );
+            }
         }
     }
 
     private void checkTaxExpiries(LocalDate today) {
-        List<TaxRecord> expiredTaxes = taxRepository.findAll().stream().filter(p -> p.getValidUntil().isBefore(today)).toList();
-        for (TaxRecord tax : expiredTaxes) {
-            createNotification(tax.getVehicle().getOwner(), "Your " + tax.getTaxType() + " for vehicle " + tax.getVehicle().getRegistrationNumber() + " has expired.", "TAX_EXPIRY");
+        List<TaxRecord> dueSoonTaxes = taxRepository.findAll().stream()
+                .filter(t -> t.getValidUntil() != null && !t.getValidUntil().isBefore(today) && t.getValidUntil().isBefore(today.plusDays(8)))
+                .toList();
+        for (TaxRecord tax : dueSoonTaxes) {
+            boolean alreadyNotified = notificationRepository.findAll().stream().anyMatch(n -> 
+                tax.getId().equals(n.getRelatedEntityId()) && "TAX".equals(n.getRelatedEntityType()));
+            if (!alreadyNotified && tax.getVehicle() != null && tax.getVehicle().getOwner() != null) {
+                String regNo = tax.getVehicle().getRegistrationNumber();
+                String dueDate = tax.getValidUntil().toString();
+                String msg = "Your tax payment for vehicle " + regNo + " is due on " + dueDate + ". Please pay it soon.";
+                notificationService.createNotification(
+                    tax.getVehicle().getOwner().getId(),
+                    "Tax Payment Due Warning",
+                    msg,
+                    com.ivtms.entity.NotificationType.WARNING,
+                    tax.getId(),
+                    "TAX"
+                );
+            }
         }
-    }
-
-    private void createNotification(User recipient, String message, String type) {
-        Notification notification = Notification.builder().recipient(recipient).message(message).type(type).createdAt(LocalDateTime.now()).read(false).build();
-        notificationRepository.save(notification);
-        log.info("Notification created for {}: {}", recipient.getEmail(), message);
     }
 }

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Vehicle Application - IVTMS</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --bg-body: #0a0f1e;
+            --bg-card: #0f1a2e;
+            --border-color: #1e3a5f;
+            --input-bg: #0d1b2e;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --primary-accent: #3b82f6;
+            --primary-accent-hover: #2563eb;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.08) 0px, transparent 50%);
+        }
+
+        /* Glass Navbar */
+        .glass-navbar {
+            background: rgba(15, 26, 46, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 0.8rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.4rem;
+            letter-spacing: 0.5px;
+            color: var(--text-main) !important;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navbar-brand i {
+            color: var(--primary-accent);
+        }
+
+        /* Premium Form Card */
+        .form-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            padding: 2.5rem;
+            margin-top: 2rem;
+            margin-bottom: 4rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-card:hover {
+            box-shadow: 0 30px 60px -10px rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.4);
+        }
+
+        .form-title {
+            font-weight: 800;
+            font-size: 2.2rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ffffff 40%, var(--primary-accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .section-header {
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--primary-accent);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.6rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.4rem;
+        }
+
+        .form-control, .form-select {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main) !important;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: #11223e;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+            outline: none;
+        }
+
+        .form-control::placeholder {
+            color: #4b5d78;
+        }
+
+        .form-control:disabled, .form-select:disabled {
+            background-color: rgba(13, 27, 46, 0.5);
+            border-color: rgba(30, 58, 95, 0.5);
+            color: #64748b !important;
+        }
+
+        /* File Upload Zone */
+        .upload-input-group {
+            background: rgba(13, 27, 46, 0.6);
+            border: 1px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .upload-input-group:hover {
+            border-color: var(--primary-accent);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .upload-icon {
+            font-size: 1.6rem;
+            color: var(--primary-accent);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .upload-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 0;
+            cursor: pointer;
+        }
+
+        /* Form Buttons */
+        .btn-submit {
+            background: linear-gradient(135deg, var(--primary-accent) 0%, var(--primary-accent-hover) 100%);
+            border: none;
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 0.9rem 2.5rem;
+            border-radius: 30px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(59, 130, 246, 0.45);
+        }
+
+        .btn-cancel {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 0.9rem 2rem;
+            border-radius: 30px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-cancel:hover {
+            border-color: var(--text-main);
+            color: var(--text-main);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Alert and validation error styling */
+        .error-banner {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--danger-color);
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .field-error {
+            color: var(--danger-color);
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-top: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .field-error::before {
+            content: "\f33a"; /* Bootstrap icon exclamation circle */
+            font-family: "bootstrap-icons";
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Glass Navbar -->
+    <nav class="navbar navbar-expand-lg glass-navbar">
+        <div class="container">
+            <a class="navbar-brand" th:href="${user.role.contains('RTO') || user.role.contains('ADMIN') ? '/dashboard/rto' : '/dashboard/user'}">
+                <i class="bi bi-shield-check"></i>
+                <span>IVTMS Console</span>
+            </a>
+            <div class="d-flex align-items-center gap-3 ms-auto">
+                <span class="text-muted small me-2" th:text="${'Logged in as: ' + user.fullName}">RTO Officer</span>
+                <a th:href="${user.role.contains('RTO') || user.role.contains('ADMIN') ? '/dashboard/rto' : '/dashboard/user'}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Exit Form
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Content Container -->
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="form-card">
+                    
+                    <div class="text-center mb-4">
+                        <h1 class="form-title">Vehicle Registration Application</h1>
+                        <p class="text-muted">Enter specifications, owner profiles, and attach supporting documentation to register a new ledger record.</p>
+                    </div>
+
+                    <!-- General Submission Error -->
+                    <div th:if="${error != null}" class="error-banner">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span th:text="${error}">Submission rejected: Some mandatory fields are empty. Please check and retry.</span>
+                    </div>
+
+                    <form th:object="${applicationForm}" th:action="@{${actionUrl}}" method="POST" enctype="multipart/form-data">
+                        <!-- Hidden application ID for re-registration context -->
+                        <input type="hidden" th:field="*{id}">
+                        <input type="hidden" th:field="*{parentApplicationId}">
+                        <!-- Hidden user ID when citizen submits for themselves -->
+                        <input type="hidden" th:if="${!isOfficer}" th:field="*{userId}">
+                        <input type="hidden" th:field="*{type}">
+
+                        <!-- Section 1: Owner Details -->
+                        <div class="section-header">
+                            <i class="bi bi-person-badge-fill"></i>
+                            <span>1. Owner & Applicant Profile</span>
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6" th:if="${isOfficer}">
+                                <label class="form-label">Linked Citizen Account</label>
+                                <select class="form-select" th:field="*{userId}" required>
+                                    <option value="" disabled selected hidden>Choose target user account…</option>
+                                    <option th:each="cit : ${citizens}" th:value="${cit.id}" th:text="${cit.fullName + ' (' + cit.email + ')'}"></option>
+                                </select>
+                                <div class="field-error" th:if="${#fields.hasErrors('userId')}" th:errors="*{userId}"></div>
+                            </div>
+                            <div class="col-md-6" th:classappend="${!isOfficer} ? 'col-md-12'">
+                                <label class="form-label">Full Name of Applicant</label>
+                                <input type="text" class="form-control" th:field="*{applicantName}" placeholder="e.g. Sarvesh Gore" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('applicantName')}" th:errors="*{applicantName}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Aadhaar Card Number (12 digits)</label>
+                                <input type="text" class="form-control font-monospace" th:field="*{aadhaarNumber}" placeholder="0000 0000 0000" maxlength="12" pattern="\d{12}" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('aadhaarNumber')}" th:errors="*{aadhaarNumber}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Contact Phone Number (10 digits)</label>
+                                <input type="tel" class="form-control" th:field="*{phoneNumber}" placeholder="9876543210" maxlength="10" pattern="\d{10}" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Date of Birth</label>
+                                <input type="date" class="form-control" th:field="*{dob}" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('dob')}" th:errors="*{dob}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Gender</label>
+                                <select class="form-select" th:field="*{gender}" required>
+                                    <option value="" disabled selected hidden>Select Gender…</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <div class="field-error" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Permanent Address</label>
+                                <input type="text" class="form-control" th:field="*{address}" placeholder="12, Residency Road, Near Station" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">City</label>
+                                <input type="text" class="form-control" th:field="*{city}" placeholder="Pune" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('city')}" th:errors="*{city}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">State</label>
+                                <input type="text" class="form-control" th:field="*{state}" placeholder="Maharashtra" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('state')}" th:errors="*{state}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Pincode (6 digits)</label>
+                                <input type="text" class="form-control" th:field="*{pincode}" placeholder="411001" maxlength="6" pattern="\d{6}" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('pincode')}" th:errors="*{pincode}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Country</label>
+                                <input type="text" class="form-control" th:field="*{country}" placeholder="India" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('country')}" th:errors="*{country}"></div>
+                            </div>
+                        </div>
+
+                        <!-- Section 2: Vehicle Specifications -->
+                        <div class="section-header">
+                            <i class="bi bi-car-front-fill"></i>
+                            <span>2. Vehicle Specifications</span>
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Manufacturer Name</label>
+                                <input type="text" class="form-control" th:field="*{manufacturer}" placeholder="e.g. Tata Motors, Mahindra" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('manufacturer')}" th:errors="*{manufacturer}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Model Name</label>
+                                <input type="text" class="form-control" th:field="*{vehicleModel}" placeholder="e.g. XUV700, Harrier" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('vehicleModel')}" th:errors="*{vehicleModel}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Vehicle Type</label>
+                                <select class="form-select" th:field="*{vehicleType}" required>
+                                    <option value="Two-Wheeler">Two-Wheeler</option>
+                                    <option value="Four-Wheeler" selected>Four-Wheeler</option>
+                                    <option value="Heavy-Vehicle">Heavy Commercial Vehicle</option>
+                                    <option value="Three-Wheeler">Three-Wheeler</option>
+                                </select>
+                                <div class="field-error" th:if="${#fields.hasErrors('vehicleType')}" th:errors="*{vehicleType}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Vehicle Category</label>
+                                <select class="form-select" th:field="*{vehicleCategory}" required>
+                                    <option value="" disabled selected hidden>Select Category…</option>
+                                    <option value="Two Wheeler">Two Wheeler</option>
+                                    <option value="Four Wheeler">Four Wheeler</option>
+                                    <option value="Commercial">Commercial</option>
+                                    <option value="Heavy Vehicle">Heavy Vehicle</option>
+                                </select>
+                                <div class="field-error" th:if="${#fields.hasErrors('vehicleCategory')}" th:errors="*{vehicleCategory}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Fuel Type</label>
+                                <select class="form-select" th:field="*{fuelType}" required>
+                                    <option value="" disabled selected hidden>Select Fuel Type…</option>
+                                    <option value="Petrol">Petrol</option>
+                                    <option value="Diesel">Diesel</option>
+                                    <option value="CNG">CNG</option>
+                                    <option value="Electric">Electric</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                </select>
+                                <div class="field-error" th:if="${#fields.hasErrors('fuelType')}" th:errors="*{fuelType}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Chassis Number (exactly 17 characters)</label>
+                                <input type="text" class="form-control font-monospace" th:field="*{chassisNumber}" placeholder="MATXXXXXXXXXXXXXX" maxlength="17" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('chassisNumber')}" th:errors="*{chassisNumber}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Engine Number</label>
+                                <input type="text" class="form-control font-monospace" th:field="*{engineNumber}" placeholder="ENGXXXXXXXX" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('engineNumber')}" th:errors="*{engineNumber}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Manufacturing Year</label>
+                                <input type="number" class="form-control" th:field="*{manufacturingYear}" min="2000" max="2027" placeholder="2026" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('manufacturingYear')}" th:errors="*{manufacturingYear}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Vehicle Color</label>
+                                <input type="text" class="form-control" th:field="*{vehicleColor}" placeholder="Midnight Dark Black" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('vehicleColor')}" th:errors="*{vehicleColor}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Seating Capacity</label>
+                                <input type="number" class="form-control" th:field="*{seatingCapacity}" min="1" max="120" placeholder="5" required>
+                                <div class="field-error" th:if="${#fields.hasErrors('seatingCapacity')}" th:errors="*{seatingCapacity}"></div>
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Document Uploads -->
+                        <div class="section-header">
+                            <i class="bi bi-file-earmark-arrow-up-fill"></i>
+                            <span>3. Supported Digital Certificates</span>
+                        </div>
+                        
+                        <div class="row g-3 mb-5">
+                            <div class="col-md-4">
+                                <div class="upload-input-group">
+                                    <i class="bi bi-person-bounding-box upload-icon"></i>
+                                    <label class="form-label small d-block">Aadhaar/ID Proof (PDF/IMG)</label>
+                                    <input type="file" class="form-control form-control-sm mt-2" th:field="*{identityProof}" th:required="${applicationForm.id == null || #strings.isEmpty(applicationForm.identityProofUrl)}">
+                                    <div th:if="${applicationForm.identityProofUrl != null}" class="text-success small mt-1">
+                                        <i class="bi bi-file-earmark-check-fill"></i> Previous file exists
+                                    </div>
+                                    <div class="field-error" th:if="${#fields.hasErrors('identityProof')}" th:errors="*{identityProof}"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="upload-input-group">
+                                    <i class="bi bi-house-door upload-icon"></i>
+                                    <label class="form-label small d-block">Address Proof (Bill - PDF/IMG)</label>
+                                    <input type="file" class="form-control form-control-sm mt-2" th:field="*{addressProof}" th:required="${applicationForm.id == null || #strings.isEmpty(applicationForm.addressProofUrl)}">
+                                    <div th:if="${applicationForm.addressProofUrl != null}" class="text-success small mt-1">
+                                        <i class="bi bi-file-earmark-check-fill"></i> Previous file exists
+                                    </div>
+                                    <div class="field-error" th:if="${#fields.hasErrors('addressProof')}" th:errors="*{addressProof}"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="upload-input-group">
+                                    <i class="bi bi-shield-check upload-icon"></i>
+                                    <label class="form-label small d-block">Insurance Certificate (PDF/IMG)</label>
+                                    <input type="file" class="form-control form-control-sm mt-2" th:field="*{insuranceDoc}" th:required="${applicationForm.id == null || #strings.isEmpty(applicationForm.insuranceDocUrl)}">
+                                    <div th:if="${applicationForm.insuranceDocUrl != null}" class="text-success small mt-1">
+                                        <i class="bi bi-file-earmark-check-fill"></i> Previous file exists
+                                    </div>
+                                    <div class="field-error" th:if="${#fields.hasErrors('insuranceDoc')}" th:errors="*{insuranceDoc}"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="upload-input-group">
+                                    <i class="bi bi-wind upload-icon"></i>
+                                    <label class="form-label small d-block">PUC Emission Certificate (PDF/IMG) - Optional</label>
+                                    <input type="file" class="form-control form-control-sm mt-2" th:field="*{pucDoc}">
+                                    <div class="field-error" th:if="${#fields.hasErrors('pucDoc')}" th:errors="*{pucDoc}"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="upload-input-group">
+                                    <i class="bi bi-receipt upload-icon"></i>
+                                    <label class="form-label small d-block">Vehicle Sale Invoice (PDF/IMG) - Optional</label>
+                                    <input type="file" class="form-control form-control-sm mt-2" th:field="*{vehicleInvoice}">
+                                    <div class="field-error" th:if="${#fields.hasErrors('vehicleInvoice')}" th:errors="*{vehicleInvoice}"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex justify-content-end gap-3 border-top border-secondary pt-4 mt-4">
+                            <a th:href="${user.role.contains('RTO') || user.role.contains('ADMIN') ? '/dashboard/rto' : '/dashboard/user'}" class="btn btn-cancel">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-submit">
+                                <i class="bi bi-send-fill me-2"></i> Submit & Calculate Risk Index
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

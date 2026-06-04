@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{citizen/layout :: head('My Applications - Citizen Dashboard')}">
+</head>
+<body>
+    <div th:replace="~{citizen/sidebar :: sidebar}"></div>
+    <div class="main-wrapper">
+        <header th:replace="~{citizen/layout :: topbar}"></header>
+        <main class="content-area">
+            <h2 class="fw-800 mb-4">My Applications</h2>
+            
+            <div class="glass-panel">
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>App ID</th>
+                                <th>Type</th>
+                                <th>Vehicle Info</th>
+                                <th>Date</th>
+                                <th class="text-end">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <th:block th:each="app : ${applications}">
+                                <tr th:attr="data-app-id=${app.appId}">
+                                    <td class="fw-bold text-primary" th:text="${app.appId}">APP-12345</td>
+                                    <td th:text="${app.type}">New Registration</td>
+                                    <td th:text="${app.manufacturer + ' ' + app.vehicleModel}">Honda City</td>
+                                    <td th:text="${app.submittedAt != null ? #temporals.format(app.submittedAt, 'dd MMM yyyy') : 'N/A'}">12 May 2024</td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                                            <span th:class="'badge-pill ' + (${app.status == 'APPROVED' ? 'badge-success' : (app.status == 'REJECTED' ? 'badge-danger' : (app.status == 'UNDER_REVIEW' ? 'bg-info text-white' : 'badge-warning'))})"
+                                                  th:text="${app.status}">PENDING</span>
+
+                                             <!-- Info Trigger next to status if REJECTED -->
+                                             <button th:if="${app.status == 'REJECTED'}"
+                                                     class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1"
+                                                     style="font-size: 0.75rem;"
+                                                     th:attr="onclick='toggleRejectionReason(' + ${app.id} + ')'"
+                                                     title="View Rejection Reason">
+                                                 <i class="bi bi-info-circle-fill"></i> Why Rejected?
+                                             </button>
+
+                                             <!-- Reapply button next to status if REJECTED -->
+                                             <a th:if="${app.status == 'REJECTED'}"
+                                                th:href="@{/citizen/applications/{id}/reapply(id=${app.id})}"
+                                                class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold"
+                                                style="font-size: 0.75rem;">
+                                                 Reapply
+                                             </a>
+
+                                             <button th:if="${app.status == 'ACTION_REQUIRED'}" 
+                                                     class="btn btn-sm btn-primary rounded-pill px-3"
+                                                     th:onclick="'openResolveModal(' + ${app.id} + ')'">Resolve</button>
+                                         </div>
+                                     </td>
+                                 </tr>
+                                 <!-- Expandable Info Box below the rejected row -->
+                                 <tr th:if="${app.status == 'REJECTED'}" th:id="'rejection-reason-' + ${app.id}" class="rejection-info-row" style="display: none;">
+                                     <td colspan="5" class="py-2 px-3 border-0">
+                                         <div class="m-1 shadow-sm" style="border: 1px solid rgba(239, 68, 68, 0.2); border-left: 4px solid #ef4444; padding: 0.75rem 1rem; color: #fca5a5; font-size: 0.85rem; border-radius: 8px; background: rgba(239, 68, 68, 0.05); text-align: left;">
+                                             <i class="bi bi-exclamation-octagon-fill me-2 fs-6 text-danger"></i>
+                                             <strong>Rejected by:</strong> <span th:text="${app.rejectedByOfficer != null ? app.rejectedByOfficer : 'RTO Officer'}">Officer Sharma</span> on <span th:text="${app.rejectedAt != null ? #temporals.format(app.rejectedAt, 'dd MMM yyyy') + ' at ' + #temporals.format(app.rejectedAt, 'hh:mm a') : 'N/A'}">02 Jun 2026 at 3:45 PM</span> &mdash; <strong>Reason:</strong> <span th:text="${app.rejectionReason}">Insurance certificate appears invalid.</span>
+                                         </div>
+                                     </td>
+                                 </tr>
+                            </th:block>
+                            <tr th:if="${#lists.isEmpty(applications)}">
+                                <td colspan="5" class="text-center py-4 text-muted">No applications found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div th:replace="~{citizen/layout :: modals}"></div>
+    <th:block th:replace="~{citizen/layout :: scripts}"></th:block>
+</body>
+</html>

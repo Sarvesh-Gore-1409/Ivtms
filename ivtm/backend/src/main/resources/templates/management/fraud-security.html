@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Fraud & Security')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: admin_sidebar('fraud-security')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-shield-exclamation me-2 text-danger"></i>Security & Fraud Intelligence</h1>
+                    <p class="text-muted mb-0 small">Monitor failed access attempts and action compliance fraud claims.</p>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <div class="stat-card p-4 border border-danger border-opacity-25" style="background: rgba(239, 68, 68, 0.02) !important;">
+                        <h3 class="h2 fw-bold mb-1 text-danger" th:text="${openCases}">0</h3>
+                        <span class="text-muted small fw-semibold">Active Open Cases</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="stat-card p-4 border border-warning border-opacity-25" style="background: rgba(245, 158, 11, 0.02) !important;">
+                        <h3 class="h2 fw-bold mb-1 text-warning" th:text="${confirmedCases}">0</h3>
+                        <span class="text-muted small fw-semibold">Escalated/Blacklisted Cases</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 1: Security Alerts -->
+            <div class="glass-panel p-4 mb-4 border-top border-danger border-4">
+                <h5 class="fw-bold mb-3 text-white"><i class="bi bi-shield-slash me-2 text-danger"></i>Security Alerts (Recent Failed Access)</h5>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Username / Account</th>
+                                <th>IP Address</th>
+                                <th>Severity</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="alert : ${recentFailedLogins}">
+                                <td class="font-mono text-muted" th:text="${#temporals.format(alert.timestamp, 'dd MMM yyyy, hh:mm a')}">02 Jun 2026</td>
+                                <td class="fw-semibold text-white" th:text="${alert.performedByUser}">admin@ivtms.gov.in</td>
+                                <td class="font-mono text-white" th:text="${alert.ipAddress}">192.168.1.1</td>
+                                <td>
+                                    <span class="badge bg-danger bg-opacity-20 text-danger border border-danger border-opacity-30 rounded-pill px-2 py-1" style="font-size: 0.7rem; font-weight:700;">CRITICAL</span>
+                                </td>
+                                <td class="text-muted" th:text="${alert.details}">Failed login attempt</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(recentFailedLogins)}">
+                                <td colspan="5" class="text-center py-4 text-muted">No security alerts or failed logins recorded.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 2: Fraud Cases -->
+            <div class="glass-panel p-4">
+                <h5 class="fw-bold mb-3 text-white"><i class="bi bi-shield-alert me-2 text-danger"></i>Fraud Claims Ledger</h5>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Case ID</th>
+                                <th>Registration No.</th>
+                                <th>Flag Type</th>
+                                <th>Risk Score</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="fraud : ${fraudCases}">
+                                <td class="fw-bold font-mono text-danger" th:text="${fraud.caseNumber}">FRD-101</td>
+                                <td class="fw-semibold text-white" th:text="${fraud.vehicleNo}">MH-12-AB-1234</td>
+                                <td>
+                                    <span class="badge-pill bg-warning bg-opacity-20 text-warning border border-warning border-opacity-30" th:text="${fraud.flagType}">Stolen Vehicle</span>
+                                </td>
+                                <td>
+                                    <span class="badge-pill" 
+                                          th:classappend="${fraud.riskScore >= 75 ? 'bg-danger text-white' : (fraud.riskScore >= 40 ? 'bg-warning text-dark' : 'bg-success text-white')}"
+                                          th:text="${fraud.riskScore + '%'}">90%</span>
+                                </td>
+                                <td>
+                                    <span class="badge-pill" 
+                                          th:classappend="${fraud.status == 'Resolved' ? 'bg-success bg-opacity-20 text-success' : 'bg-danger bg-opacity-20 text-danger'}" 
+                                          th:text="${fraud.status}">Open</span>
+                                </td>
+                                <td class="text-end action-column">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <a th:href="@{/fraud-claims}" class="btn-action btn-view">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                        <button class="btn-action btn-reject" th:onclick="updateFraudStatus([[${fraud.id}]], 'Blacklisted')">
+                                            <i class="bi bi-slash-circle"></i> Confirm
+                                        </button>
+                                        <button class="btn-action btn-verify" th:onclick="updateFraudStatus([[${fraud.id}]], 'Resolved')">
+                                            <i class="bi bi-check-circle"></i> Dismiss
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(fraudCases)}">
+                                <td colspan="6" class="text-center py-4 text-muted">No active fraud cases logged.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        async function updateFraudStatus(caseId, newStatus) {
+            const { isConfirmed } = await Swal.fire({
+                title: 'Update Case Status?',
+                text: `Are you sure you want to mark this case as ${newStatus}?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3b82f6',
+                cancelButtonColor: '#ef4444',
+                confirmButtonText: 'Yes, update'
+            });
+
+            if (isConfirmed) {
+                try {
+                    const response = await fetch(`/api/fraud/${caseId}/status`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: newStatus, remarks: 'Status updated by super administrator' })
+                    });
+                    if (response.ok) {
+                        Swal.fire('Success', 'Case status updated successfully.', 'success').then(() => location.reload());
+                    } else {
+                        throw new Error();
+                    }
+                } catch(e) {
+                    Swal.fire('Error', 'Failed to update fraud case status.', 'error');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

@@ -7,11 +7,37 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import com.ivtms.repository.UserRepository;
+
 /**
  * Common model attributes for Thymeleaf nav (works without {@code #httpServletRequest}/{@code #request} in expressions).
  */
 @ControllerAdvice
 public class GlobalNavigationModelAdvice {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @ModelAttribute("liveStatus")
+    public String liveStatus() {
+        try {
+            userRepository.count();
+            return "All Systems Operational";
+        } catch (Exception e) {
+            return "Database Connection Issue";
+        }
+    }
+
+    @ModelAttribute("liveStatusColor")
+    public String liveStatusColor() {
+        try {
+            userRepository.count();
+            return "green";
+        } catch (Exception e) {
+            return "red";
+        }
+    }
 
     /** Current URI for active navbar links */
     @ModelAttribute("requestUri")
@@ -36,7 +62,7 @@ public class GlobalNavigationModelAdvice {
                 return "/dashboard/rto";
             }
             if ("ROLE_INSPECTOR".equals(a)) {
-                return "/dashboard/inspector";
+                return "/inspector/dashboard";
             }
             if ("ROLE_CITIZEN".equals(a)) {
                 return "/dashboard/user";

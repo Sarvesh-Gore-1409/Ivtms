@@ -14,7 +14,30 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.lang.management.ManagementFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
 @Service
+@Transactional(readOnly = true)
 public class VehicleService {
 
     @Autowired
@@ -47,6 +70,34 @@ public class VehicleService {
         return mapToDTO(savedVehicle);
     }
 
+    @Transactional
+    public VehicleDTO updateVehicle(Long id, VehicleDTO vehicleDTO) {
+        Vehicle vehicle = vehicleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + id));
+
+        if (!vehicle.getRegistrationNumber().equalsIgnoreCase(vehicleDTO.getRegistrationNumber())) {
+            if (vehicleRepository.existsByRegistrationNumber(vehicleDTO.getRegistrationNumber())) {
+                throw new BadRequestException("Vehicle with registration number " + vehicleDTO.getRegistrationNumber() + " already exists.");
+            }
+            vehicle.setRegistrationNumber(vehicleDTO.getRegistrationNumber());
+        }
+
+        User owner = userRepository.findByEmail(vehicleDTO.getOwnerEmail())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + vehicleDTO.getOwnerEmail()));
+
+        vehicle.setManufacturer(vehicleDTO.getManufacturer());
+        vehicle.setModel(vehicleDTO.getModel());
+        vehicle.setManufacturingYear(vehicleDTO.getManufacturingYear());
+        vehicle.setFuelType(vehicleDTO.getFuelType());
+        vehicle.setEngineNumber(vehicleDTO.getEngineNumber());
+        vehicle.setChassisNumber(vehicleDTO.getChassisNumber());
+        vehicle.setOwner(owner);
+
+        Vehicle savedVehicle = vehicleRepository.save(vehicle);
+        return mapToDTO(savedVehicle);
+    }
+
+
     public VehicleDTO getVehicleByRegistrationNumber(String registrationNumber) {
         Vehicle vehicle = vehicleRepository.findByRegistrationNumber(registrationNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with registration number: " + registrationNumber));
@@ -58,6 +109,12 @@ public class VehicleService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
         
         return vehicleRepository.findByOwnerId(owner.getId()).stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    public List<VehicleDTO> getVehiclesByOwnerId(Long ownerId) {
+        return vehicleRepository.findByOwnerId(ownerId).stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
     }
@@ -112,7 +169,9 @@ public class VehicleService {
                 .chassisNumber(vehicle.getChassisNumber())
                 .ownerEmail(vehicle.getOwner() != null ? vehicle.getOwner().getEmail() : null)
                 .ownerName(vehicle.getOwner() != null ? vehicle.getOwner().getFullName() : "N/A")
-                .vehicleType(vehicle.getFuelType());
+                .vehicleType(vehicle.getFuelType())
+                .color(vehicle.getColor())
+                .operationalStatus(vehicle.getOperationalStatus());
 
         // Compute Insurance Status
         if (vehicle.getInsurancePolicies() != null && !vehicle.getInsurancePolicies().isEmpty()) {

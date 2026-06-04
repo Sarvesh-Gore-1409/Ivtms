@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('System Settings')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:if="${user != null and (user.role == 'ADMIN' or user.role == 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: admin_sidebar('settings')}"></div>
+    <div th:if="${user == null or (user.role != 'ADMIN' and user.role != 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: sidebar('settings')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-sliders me-2 text-primary"></i>System Settings</h1>
+                    <p class="text-muted mb-0 small">Adjust alert limits, manage master data types, and configure general system preferences.</p>
+                </div>
+            </div>
+
+            <!-- Flash Success Alert -->
+            <div th:if="${successMessage}" class="alert alert-success border border-success border-opacity-30 bg-success bg-opacity-10 text-success rounded-4 mb-4">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}">Settings saved successfully!</span>
+            </div>
+
+            <form th:action="@{/system/settings}" method="POST">
+                <div class="row g-4">
+                    <!-- Column 1 -->
+                    <div class="col-lg-6">
+                        <!-- Role Management -->
+                        <div class="glass-panel p-4 mb-4">
+                            <h5 class="fw-bold mb-3 text-white"><i class="bi bi-shield-lock me-2 text-primary"></i>Role & Permission Management</h5>
+                            <div class="list-group bg-transparent">
+                                <div th:each="role : ${roles}" class="list-group-item bg-transparent border-secondary border-opacity-30 d-flex justify-content-between align-items-center text-white px-0">
+                                    <div>
+                                        <strong th:text="${role}">Role Name</strong>
+                                        <div class="text-muted small">Standard authority mappings and dashboard permissions.</div>
+                                    </div>
+                                    <a href="javascript:void(0)" class="text-primary small fw-semibold" onclick="Swal.fire('Edit Permissions', 'Role configuration dashboard simulated.', 'info')">Edit Link</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notification Thresholds -->
+                        <div class="glass-panel p-4 mb-4">
+                            <h5 class="fw-bold mb-4 text-white"><i class="bi bi-bell me-2 text-primary"></i>Notification Thresholds</h5>
+                            <div class="mb-3">
+                                <label class="form-label text-white small fw-bold">Insurance Expiry Alert Days</label>
+                                <input type="number" name="insuranceExpiryAlertDays" th:value="${insuranceExpiryAlertDays}" class="form-control" required min="1">
+                                <small class="text-muted">Number of days prior to policy expiration to trigger user warnings.</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-white small fw-bold">PUC Expiry Alert Days</label>
+                                <input type="number" name="pucExpiryAlertDays" th:value="${pucExpiryAlertDays}" class="form-control" required min="1">
+                                <small class="text-muted">Number of days prior to certificate expiration to trigger emission test warnings.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 2 -->
+                    <div class="col-lg-6">
+                        <!-- Master Data Management -->
+                        <div class="glass-panel p-4 mb-4">
+                            <h5 class="fw-bold mb-3 text-white"><i class="bi bi-database me-2 text-primary"></i>Master Data Types</h5>
+                            <div class="mb-3">
+                                <label class="form-label text-white small fw-bold">Allowed Fuel Types</label>
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span th:each="fuel : ${fuelTypes}" class="badge bg-secondary bg-opacity-20 text-white border border-secondary border-opacity-40 px-3 py-1 rounded-pill" th:text="${fuel}">Fuel</span>
+                                </div>
+                                <input type="text" name="fuelTypesList" th:value="${#strings.listJoin(fuelTypes, ', ')}" class="form-control">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-white small fw-bold">Vehicle Categories</label>
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span th:each="cat : ${vehicleCategories}" class="badge bg-secondary bg-opacity-20 text-white border border-secondary border-opacity-40 px-3 py-1 rounded-pill" th:text="${cat}">Category</span>
+                                </div>
+                                <input type="text" name="vehicleCategoriesList" th:value="${#strings.listJoin(vehicleCategories, ', ')}" class="form-control">
+                            </div>
+                        </div>
+
+                        <!-- General Preferences -->
+                        <div class="glass-panel p-4 mb-4">
+                            <h5 class="fw-bold mb-4 text-white"><i class="bi bi-gear me-2 text-primary"></i>General Preferences</h5>
+                            <div class="mb-3">
+                                <label class="form-label text-white small fw-bold">Application Name</label>
+                                <input type="text" name="appName" value="Integrated Vehicle Tracking & Management System (IVTMS)" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-white small fw-bold">System Timezone</label>
+                                <select name="timezone" class="form-select">
+                                    <option value="IST" selected>Asia/Kolkata (IST)</option>
+                                    <option value="UTC">Coordinated Universal Time (UTC)</option>
+                                    <option value="EST">Eastern Standard Time (EST)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end mb-5">
+                    <button type="submit" class="btn btn-premium px-5"><i class="bi bi-save me-2"></i>Save System Settings</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+</body>
+</html>

@@ -74,7 +74,7 @@ public class RtoApiController {
     public ResponseEntity<?> getAnalytics() {
         List<Application> apps = applicationRepository.findAll();
         
-        long pending = apps.stream().filter(a -> "PENDING_APPROVAL".equals(a.getStatus())).count();
+        long pending = apps.stream().filter(a -> "PENDING_APPROVAL".equals(a.getStatus()) || "PENDING_REVIEW".equals(a.getStatus())).count();
         long approved = apps.stream().filter(a -> "APPROVED".equals(a.getStatus())).count();
         long rejected = apps.stream().filter(a -> "REJECTED".equals(a.getStatus())).count();
         long action = apps.stream().filter(a -> "ACTION_REQUIRED".equals(a.getStatus())).count();

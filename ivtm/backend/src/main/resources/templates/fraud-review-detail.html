@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fraud Investigation Console - IVTMS</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --bg-body: #020617;
+            --bg-card: #0f172a;
+            --border-color: #334155;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --primary-accent: #ef4444; 
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+            padding: 0;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(239, 68, 68, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.05) 0px, transparent 50%);
+        }
+
+        /* Glass Navbar */
+        .glass-navbar {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 0.8rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.4rem;
+            color: var(--text-main) !important;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .navbar-brand i {
+            color: var(--primary-accent);
+        }
+
+        .main-card {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 3rem;
+            margin-top: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .form-select, .form-control {
+            background-color: rgba(2, 6, 23, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--text-main) !important;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .form-select:focus, .form-control:focus {
+            background-color: rgba(2, 6, 23, 0.8);
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+            outline: none;
+        }
+
+        .case-details-panel {
+            background: rgba(2, 6, 23, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Glass Navbar -->
+    <nav class="navbar navbar-expand-lg glass-navbar">
+        <div class="container">
+            <a class="navbar-brand" href="/fraud-review">
+                <i class="bi bi-shield-exclamation"></i>
+                <span>IVTMS Console</span>
+            </a>
+            <div class="d-flex align-items-center gap-3 ms-auto">
+                <a href="/fraud-review" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Queue
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="main-card">
+                    
+                    <div class="text-center mb-4">
+                        <span class="badge bg-danger px-3 py-2 rounded-pill font-monospace mb-2" th:text="${c.caseNumber}">FRD-1234</span>
+                        <h2 class="fw-extrabold mb-1">Fraud Case Audit</h2>
+                        <p class="text-muted">Review case suspicious markers and adjust ledger compliance flags accordingly.</p>
+                    </div>
+
+                    <!-- Case details Panel -->
+                    <div class="case-details-panel">
+                        <div class="detail-row">
+                            <span class="detail-label">Vehicle Registration</span>
+                            <span class="detail-value font-monospace" th:text="${c.vehicleNo}">MH-12-AB-1234</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Type of Suspicion</span>
+                            <span class="detail-value text-warning" th:text="${c.flagType}">Fake Insurance</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Reported By</span>
+                            <span class="detail-value" th:text="${c.reportedBy}">System Risk Engine</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Reported Date</span>
+                            <span class="detail-value" th:text="${#temporals.format(c.reportedDate, 'dd MMM yyyy, hh:mm a')}">01 Jan 2026</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Severity Level</span>
+                            <span class="detail-value">
+                                <span class="badge" th:classappend="${c.severity == 'High' ? 'bg-danger' : 'bg-warning text-dark'}" th:text="${c.severity}">High</span>
+                            </span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">System Analysis Details</span>
+                            <span class="detail-value text-start d-block mt-1 bg-dark bg-opacity-40 p-3 rounded text-muted font-monospace" style="font-size:0.8rem; max-width: 100%; word-break: break-all;" th:text="${c.details}">Analytic details go here...</span>
+                        </div>
+                    </div>
+
+                    <!-- Officer Update Form -->
+                    <form th:action="@{'/fraud-review/' + ${c.id}}" method="POST">
+                        <h5 class="fw-bold text-primary mb-3"><i class="bi bi-pencil-square me-1"></i> Investigation Update Log</h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold">Update Investigation Status</label>
+                                <select class="form-select" name="status" required>
+                                    <option value="Open" th:selected="${c.status == 'Open'}">Open</option>
+                                    <option value="Escalated" th:selected="${c.status == 'Escalated'}">Escalated</option>
+                                    <option value="Resolved" th:selected="${c.status == 'Resolved'}">Resolved</option>
+                                    <option value="Blacklisted" th:selected="${c.status == 'Blacklisted'}">Blacklisted</option>
+                                </select>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold">Reviewer Findings & Remarks</label>
+                                <textarea class="form-control" name="remarks" rows="4" placeholder="Enter findings, physical verification details, or case logs..." th:text="${c.remarks}" required></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex justify-content-end gap-3 border-top border-secondary pt-4 mt-4">
+                            <a href="/fraud-review" class="btn btn-outline-secondary rounded-pill px-4">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">
+                                <i class="bi bi-check-circle-fill me-1"></i> Update Case & Notify Owner
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

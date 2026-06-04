@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Vehicle Compliance Hub')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: sidebar('compliance')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-check-circle me-2 text-success"></i>Vehicle Compliance Control Center</h1>
+                    <p class="text-muted mb-0 small">Audit overall vehicle road-worthiness parameters, verify compliance standings, and manage block lists.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="exportComplianceReport()">
+                        <i class="bi bi-file-earmark-arrow-down me-1"></i> Export CSV Report
+                    </button>
+                    <a href="/dashboard/rto" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- compliance metrics summary -->
+            <div class="compliance-cards-grid mb-4" th:if="${compliance != null}">
+                <div class="comp-card comp-card-green">
+                    <div class="comp-card-icon"><i class="bi bi-shield-check"></i></div>
+                    <div>
+                        <div class="comp-card-value" th:text="${compliance.get('insurance') ?: '85.0'} + '%'">85.0%</div>
+                        <div class="comp-card-label">Insurance Compliance Rate</div>
+                    </div>
+                </div>
+                <div class="comp-card comp-card-teal">
+                    <div class="comp-card-icon"><i class="bi bi-wind"></i></div>
+                    <div>
+                        <div class="comp-card-value" th:text="${compliance.get('puc') ?: '90.0'} + '%'">90.0%</div>
+                        <div class="comp-card-label">PUC/Emission Compliance Rate</div>
+                    </div>
+                </div>
+                <div class="comp-card comp-card-orange">
+                    <div class="comp-card-icon"><i class="bi bi-currency-rupee"></i></div>
+                    <div>
+                        <div class="comp-card-value" th:text="${compliance.get('tax') ?: '92.5'} + '%'">92.5%</div>
+                        <div class="comp-card-label">Road Tax Compliance Rate</div>
+                    </div>
+                </div>
+                <div class="comp-card comp-card-purple">
+                    <div class="comp-card-icon"><i class="bi bi-file-earmark-check"></i></div>
+                    <div>
+                        <div class="comp-card-value" th:text="${compliance.get('permit') ?: '88.0'} + '%'">88.0%</div>
+                        <div class="comp-card-label">Permit Compliance Rate</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header flex-column align-items-stretch gap-3">
+                    <div class="d-flex justify-content-between align-items-center w-100">
+                        <h2 class="panel-title">Master Vehicle Compliance Registry</h2>
+                        <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="location.reload()">
+                            <i class="bi bi-arrow-clockwise"></i> Audit All Records
+                        </button>
+                    </div>
+                    
+                    <!-- Search & Filter Bar -->
+                    <div class="row g-2 align-items-center w-100 border-top pt-3 border-secondary">
+                        <div class="col-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+                                <input type="text" id="comp-search-text" class="form-control bg-dark border-secondary text-white" placeholder="Search Vehicle Reg. / Owner..." oninput="filterComplianceTable()">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <select id="comp-filter-status" class="form-select bg-dark border-secondary text-white" onchange="filterComplianceTable()">
+                                <option value="">-- All Overall States --</option>
+                                <option value="COMPLIANT">COMPLIANT</option>
+                                <option value="PARTIAL">PARTIAL</option>
+                                <option value="NON_COMPLIANT">NON_COMPLIANT</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select id="comp-filter-ins" class="form-select bg-dark border-secondary text-white" onchange="filterComplianceTable()">
+                                <option value="">-- Insurance Status --</option>
+                                <option value="VALID">VALID</option>
+                                <option value="EXPIRED">EXPIRED</option>
+                                <option value="PENDING">PENDING</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select id="comp-filter-puc" class="form-select bg-dark border-secondary text-white" onchange="filterComplianceTable()">
+                                <option value="">-- PUC Status --</option>
+                                <option value="VALID">VALID</option>
+                                <option value="EXPIRED">EXPIRED</option>
+                                <option value="FAIL">FAIL</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive mt-3">
+                    <table class="table" id="compliance-table">
+                        <thead>
+                            <tr>
+                                <th>Vehicle Registration</th>
+                                <th>Owner Name</th>
+                                <th>Insurance Status</th>
+                                <th>PUC Status</th>
+                                <th>Tax Status</th>
+                                <th>Fitness Status</th>
+                                <th>Overall Compliance Score</th>
+                                <th>Last Checked Date</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="compliance-tbody">
+                            <tr th:each="c : ${allComplianceCases}" 
+                                th:id="'comp-row-' + ${c.id}"
+                                th:data-status="${c.overallStatus}"
+                                th:data-ins="${c.insuranceStatus}"
+                                th:data-puc="${c.pucStatus}"
+                                th:data-registration="${c.vehicleRegistrationNumber}"
+                                th:data-owner="${c.ownerName}">
+                                <td class="fw-bold font-monospace text-info" th:text="${c.vehicleRegistrationNumber}">MH-12-AB-1234</td>
+                                <td class="fw-medium" th:text="${c.ownerName}">John Doe</td>
+                                <td>
+                                    <span class="badge" th:classappend="${c.insuranceStatus == 'VALID' ? 'bg-success' : 'bg-danger'}" th:text="${c.insuranceStatus}">VALID</span>
+                                </td>
+                                <td>
+                                    <span class="badge" th:classappend="${c.pucStatus == 'VALID' ? 'bg-success' : 'bg-danger'}" th:text="${c.pucStatus}">VALID</span>
+                                </td>
+                                <td>
+                                    <span class="badge" th:classappend="${c.taxStatus == 'VALID' ? 'bg-success' : 'bg-danger'}" th:text="${c.taxStatus}">VALID</span>
+                                </td>
+                                <td>
+                                    <span class="badge" th:classappend="${c.fitnessStatus == 'VALID' ? 'bg-success' : 'bg-danger'}" th:text="${c.fitnessStatus}">VALID</span>
+                                </td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${c.overallStatus == 'COMPLIANT' ? 'bg-success' : (c.overallStatus == 'NON_COMPLIANT' ? 'bg-danger' : 'bg-warning text-dark')}"
+                                          th:text="${c.overallStatus}">COMPLIANT</span>
+                                </td>
+                                <td th:text="${#temporals.format(c.lastChecked, 'dd MMM yyyy, hh:mm a')}">02 Jun 2026, 12:00 PM</td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <button class="btn btn-xs btn-success py-1 px-2" style="font-size: 0.75rem;" th:onclick="'runManualCheck(' + ${c.vehicleId} + ', \'' + ${c.vehicleRegistrationNumber} + '\')'" title="Run Check">
+                                            <i class="bi bi-shield-check"></i> Run Check
+                                        </button>
+                                        <a th:href="@{'/compliance-check?vehicleId=' + ${c.vehicleId}}" class="btn btn-xs btn-primary py-1 px-2" style="font-size: 0.75rem;" title="View Details">
+                                            <i class="bi bi-eye"></i> Details
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(allComplianceCases)}">
+                                <td colspan="9" class="text-center py-5 text-muted">
+                                    <i class="bi bi-check2-circle mb-3 d-block" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                                    <p>No active compliance cases found.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        function filterComplianceTable() {
+            const q = (document.getElementById('comp-search-text')?.value || '').toLowerCase().trim();
+            const status = document.getElementById('comp-filter-status')?.value || '';
+            const ins = document.getElementById('comp-filter-ins')?.value || '';
+            const puc = document.getElementById('comp-filter-puc')?.value || '';
+            
+            const rows = document.querySelectorAll('#compliance-tbody tr');
+            rows.forEach(row => {
+                if (row.cells.length === 1) return;
+                
+                const regNo = row.dataset.registration || '';
+                const owner = row.dataset.owner || '';
+                const rowStatus = row.dataset.status || '';
+                const rowIns = row.dataset.ins || '';
+                const rowPuc = row.dataset.puc || '';
+                
+                let match = true;
+                if (q) {
+                    const searchStr = [regNo, owner].join(' ').toLowerCase();
+                    if (!searchStr.includes(q)) match = false;
+                }
+                if (status && rowStatus !== status) match = false;
+                if (ins && rowIns !== ins) match = false;
+                if (puc && rowPuc !== puc) match = false;
+                
+                row.style.display = match ? '' : 'none';
+            });
+        }
+
+        function submitPostAction(url, params = {}) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = url;
+            
+            // Extract CSRF token from DOM
+            const csrfInput = document.querySelector('input[name="_csrf"]');
+            const tokenName = csrfInput ? csrfInput.name : '_csrf';
+            const tokenValue = csrfInput ? csrfInput.value : '';
+            
+            const csrfHidden = document.createElement('input');
+            csrfHidden.type = 'hidden';
+            csrfHidden.name = tokenName;
+            csrfHidden.value = tokenValue;
+            form.appendChild(csrfHidden);
+            
+            for (const [key, value] of Object.entries(params)) {
+                const hiddenField = document.createElement('input');
+                hiddenField.type = 'hidden';
+                hiddenField.name = key;
+                hiddenField.value = value;
+                form.appendChild(hiddenField);
+            }
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        async function runManualCheck(vehicleId, regNo) {
+            Swal.fire({
+                title: 'Running Compliance Check...',
+                text: `Auditing latest parameters for ${regNo} in real-time...`,
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                    submitPostAction(`/compliance/${vehicleId}/check`);
+                }
+            });
+        }
+
+        function exportComplianceReport() {
+            const rows = document.querySelectorAll('#compliance-tbody tr');
+            if (rows.length === 0 || rows[0].cells.length === 1) {
+                Swal.fire('No Data', 'No compliance cases to export.', 'info');
+                return;
+            }
+
+            const csvHeaders = ['Registration Number', 'Owner Name', 'Insurance Status', 'PUC Status', 'Tax Status', 'Fitness Status', 'Overall Compliance', 'Last Checked'];
+            const csvRows = [];
+            rows.forEach(row => {
+                if (row.cells.length === 1) return;
+                csvRows.push([
+                    row.cells[0].textContent.trim(),
+                    row.cells[1].textContent.trim(),
+                    row.cells[2].textContent.trim(),
+                    row.cells[3].textContent.trim(),
+                    row.cells[4].textContent.trim(),
+                    row.cells[5].textContent.trim(),
+                    row.cells[6].textContent.trim(),
+                    row.cells[7].textContent.trim()
+                ]);
+            });
+
+            const csvContent = [csvHeaders, ...csvRows].map(row => row.map(v => `"${v}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vehicle_compliance_report_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

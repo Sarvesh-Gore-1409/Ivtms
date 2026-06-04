@@ -1,43 +1,34 @@
 package com.ivtms.service;
 
-import com.ivtms.dto.FraudPredictionResponse;
-import com.ivtms.entity.InsuranceClaim;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.ivtms.dto.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @Service
 public class MLService {
 
-    @Autowired
-    private RestTemplate restTemplate;
+    private final RestTemplate restTemplate;
 
-    @Value("${app.ml-service.base-url}")
+    @Value("${app.ml-service.base-url:http://localhost:5000}")
     private String mlServiceBaseUrl;
 
-    public FraudPredictionResponse predictFraud(InsuranceClaim claim) {
+    public MLService(RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
+    }
+
+    public FraudPredictionResponse predictFraud(FraudPredictionRequest request) {
         String url = mlServiceBaseUrl + "/predict/fraud";
+        return restTemplate.postForObject(url, request, FraudPredictionResponse.class);
+    }
 
-        // Prepare request body (Claim data)
-        Map<String, Object> request = new HashMap<>();
-        request.put("claimNumber", claim.getClaimNumber());
-        request.put("amount", claim.getClaimAmount());
-        request.put("description", claim.getDescription());
-        request.put("policyId", claim.getPolicy().getId());
+    public PUCPredictionResponse predictPUC(PUCPredictionRequest request) {
+        String url = mlServiceBaseUrl + "/predict/puc";
+        return restTemplate.postForObject(url, request, PUCPredictionResponse.class);
+    }
 
-        try {
-            return restTemplate.postForObject(url, request, FraudPredictionResponse.class);
-        } catch (Exception e) {
-            // Log error and return a default "Unknown" verdict if ML service is down
-            return FraudPredictionResponse.builder()
-                    .fraudScore(0.0)
-                    .verdict("SERVICE_UNAVAILABLE")
-                    .details("Error calling ML service: " + e.getMessage())
-                    .build();
-        }
+    public AQIPredictionResponse predictAQI(AQIPredictionRequest request) {
+        String url = mlServiceBaseUrl + "/predict/aqi";
+        return restTemplate.postForObject(url, request, AQIPredictionResponse.class);
     }
 }

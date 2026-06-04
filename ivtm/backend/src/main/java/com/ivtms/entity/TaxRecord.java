@@ -298,6 +298,23 @@ public class TaxRecord {
     public TaxRecord() {
     }
 
+    public String getVehicleRegistrationNumber() {
+        return this.vehicle != null ? this.vehicle.getRegistrationNumber() : "N/A";
+    }
+
+    public Double getTaxAmount() {
+        return this.amountPaid;
+    }
+
+    public LocalDate getDueDate() {
+        return this.validUntil;
+    }
+
+    public String getStatus() {
+        if (this.validUntil == null) return "PENDING";
+        return this.validUntil.isAfter(LocalDate.now()) ? "PAID" : "OVERDUE";
+    }
+
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     public TaxRecord(final Long id, final String taxType, final Double amountPaid, final LocalDate paymentDate, final LocalDate validUntil, final String receiptNumber, final Vehicle vehicle) {

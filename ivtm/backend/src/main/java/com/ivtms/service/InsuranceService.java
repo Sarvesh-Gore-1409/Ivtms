@@ -12,12 +12,37 @@ import com.ivtms.repository.VehicleRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.lang.management.ManagementFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@Transactional(readOnly = true)
 public class InsuranceService {
 
     @Autowired
@@ -49,15 +74,30 @@ public class InsuranceService {
         InsuranceClaim claim = claimRepository.findByClaimNumber(claimNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Claim not found: " + claimNumber));
         
-        var prediction = mlService.predictFraud(claim);
+        // Build ML request — map InsuranceClaim fields to FraudPredictionRequest
+        int vehicleAge = 5; // default
+        if (claim.getPolicy() != null && claim.getPolicy().getVehicle() != null && claim.getPolicy().getVehicle().getManufacturingYear() != null) {
+            vehicleAge = java.time.LocalDate.now().getYear() - claim.getPolicy().getVehicle().getManufacturingYear();
+        }
+        int numberOfClaims = 0;
+        if (claim.getPolicy() != null && claim.getPolicy().getClaimHistory() != null) {
+            try { numberOfClaims = Integer.parseInt(claim.getPolicy().getClaimHistory().trim()); } catch (NumberFormatException ignored) {}
+        }
+        com.ivtms.dto.FraudPredictionRequest request = new com.ivtms.dto.FraudPredictionRequest(
+            claim.getClaimAmount(),
+            vehicleAge,
+            numberOfClaims,
+            1 // simplified policy duration
+        );
+        var prediction = mlService.predictFraud(request);
         
         Map<String, Object> result = new java.util.HashMap<>();
         result.put("claim", mapClaimToDTO(claim));
-        result.put("mlVerdict", prediction.getVerdict());
-        result.put("fraudScore", prediction.getFraudScore());
-        result.put("details", prediction.getDetails());
+        result.put("mlVerdict", prediction.getPrediction());
+        result.put("fraudScore", prediction.getFraud_score());
+        result.put("details", "ML fraud check completed.");
         
-        if ("FRAUD".equalsIgnoreCase(prediction.getVerdict()) || prediction.getFraudScore() > 0.7) {
+        if ("FRAUD".equalsIgnoreCase(prediction.getPrediction()) || (prediction.getFraud_score() != null && prediction.getFraud_score() > 70.0)) {
             claim.setClaimStatus("FLAGGED");
             if (claim.getPolicy() != null && claim.getPolicy().getVehicle() != null && claim.getPolicy().getVehicle().getOwner() != null) {
                 notificationService.sendNotification(claim.getPolicy().getVehicle().getOwner(), 
@@ -139,6 +179,21 @@ public class InsuranceService {
         return mapPolicyToDTO(policyRepository.save(policy));
     }
 
+    @Transactional
+    public InsuranceDTO flagPolicy(Long policyId, String reason) {
+        InsurancePolicy policy = policyRepository.findById(policyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Policy not found: " + policyId));
+        
+        policy.setStatus("SUSPICIOUS");
+        policy.setRejectionReason(reason);
+        if (policy.getVehicle() != null && policy.getVehicle().getOwner() != null) {
+            notificationService.sendNotification(policy.getVehicle().getOwner(), 
+                "Insurance policy " + policy.getPolicyNumber() + " for vehicle " + policy.getVehicle().getRegistrationNumber() + " has been FLAGGED as SUSPICIOUS. Reason: " + reason, "INSURANCE_SUSPICIOUS");
+        }
+        
+        return mapPolicyToDTO(policyRepository.save(policy));
+    }
+
     public List<InsuranceDTO> getPendingPolicies() {
         return policyRepository.findByStatus("PENDING_VERIFICATION").stream()
                 .map(this::mapPolicyToDTO)
@@ -215,6 +270,23 @@ public class InsuranceService {
     }
 
     private InsuranceDTO mapPolicyToDTO(InsurancePolicy policy) {
+        String regNo = "N/A";
+        String vehInfo = "N/A";
+        if (policy.getVehicle() != null) {
+            try {
+                regNo = policy.getVehicle().getRegistrationNumber();
+                if (regNo == null) regNo = "N/A";
+                
+                String man = policy.getVehicle().getManufacturer();
+                String mod = policy.getVehicle().getModel();
+                vehInfo = (man != null ? man : "") + " " + (mod != null ? mod : "");
+                vehInfo = vehInfo.trim();
+                if (vehInfo.isEmpty()) vehInfo = "N/A";
+            } catch (Exception e) {
+                regNo = "N/A";
+                vehInfo = "N/A";
+            }
+        }
         return InsuranceDTO.builder()
                 .id(policy.getId())
                 .policyNumber(policy.getPolicyNumber())
@@ -228,19 +300,28 @@ public class InsuranceService {
                 .documentPath(policy.getDocumentPath())
                 .status(policy.getStatus())
                 .rejectionReason(policy.getRejectionReason())
-                .vehicleRegistration(policy.getVehicle() != null ? policy.getVehicle().getRegistrationNumber() : null)
-                .vehicleInfo(policy.getVehicle() != null ? policy.getVehicle().getManufacturer() + " " + policy.getVehicle().getModel() : null)
+                .vehicleRegistration(regNo)
+                .vehicleInfo(vehInfo)
                 .build();
     }
 
     private ClaimDTO mapClaimToDTO(InsuranceClaim claim) {
+        String regNo = "N/A";
+        if (claim.getPolicy() != null && claim.getPolicy().getVehicle() != null) {
+            try {
+                regNo = claim.getPolicy().getVehicle().getRegistrationNumber();
+                if (regNo == null) regNo = "N/A";
+            } catch (Exception e) {
+                regNo = "N/A";
+            }
+        }
         return ClaimDTO.builder()
                 .claimNumber(claim.getClaimNumber())
                 .claimDate(claim.getClaimDate())
                 .claimAmount(claim.getClaimAmount())
                 .description(claim.getDescription())
                 .claimStatus(claim.getClaimStatus())
-                .vehicleRegistration(claim.getPolicy() != null && claim.getPolicy().getVehicle() != null ? claim.getPolicy().getVehicle().getRegistrationNumber() : "N/A")
+                .vehicleRegistration(regNo)
                 .policyNumber(claim.getPolicy() != null ? claim.getPolicy().getPolicyNumber() : "N/A")
                 .build();
     }

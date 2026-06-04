@@ -56,12 +56,24 @@ public class ApplicationDAO {
         }
     }
 
+    private static String readApplicationType(ResultSet rs) throws SQLException {
+        try {
+            String value = rs.getString("application_type");
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        } catch (SQLException ignored) {
+            // column may not exist on very old schemas
+        }
+        return rs.getString("type");
+    }
+
     private Application mapRow(ResultSet rs) throws SQLException {
         Application a = new Application();
         a.setId(rs.getInt("id"));
         a.setAppId(rs.getString("app_id"));
         a.setApplicantName(rs.getString("applicant_name"));
-        a.setType(rs.getString("type"));
+        a.setType(readApplicationType(rs));
         a.setSubmittedAt(rs.getString("submitted_at"));
         a.setStatus(rs.getString("status"));
         a.setRtoOffice(rs.getString("rto_office"));

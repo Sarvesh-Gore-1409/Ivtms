@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Management Overview')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: admin_sidebar('overview')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-grid-1x2 me-2 text-primary"></i>Management Overview</h1>
+                    <p class="text-muted mb-0 small">Executive status control and live system summaries.</p>
+                </div>
+            </div>
+
+            <!-- Filter Panel -->
+            <div id="filterPanel" class="filter-panel" th:style="${fromDate != null or toDate != null or module != null} ? 'display:block;' : 'display:none;'">
+                <form th:action="@{/management/overview}" method="GET">
+                    <div class="filter-group">
+                        <label>From Date</label>
+                        <input type="date" name="fromDate" class="form-control" th:value="${fromDate}"/>
+                    </div>
+                    <div class="filter-group">
+                        <label>To Date</label>
+                        <input type="date" name="toDate" class="form-control" th:value="${toDate}"/>
+                    </div>
+                    <div class="filter-group">
+                        <label>Module</label>
+                        <select name="module" class="form-select">
+                            <option value="">All Modules</option>
+                            <option value="APPLICATIONS" th:selected="${module == 'APPLICATIONS'}">Applications</option>
+                            <option value="FRAUD" th:selected="${module == 'FRAUD'}">Fraud & Security</option>
+                            <option value="USERS" th:selected="${module == 'USERS'}">Users</option>
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary rounded-pill px-3">Apply</button>
+                        <a th:href="@{/management/overview}" class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center justify-content-center" style="text-decoration: none;">Clear</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-3">
+                    <!-- Live Applications Card -->
+                    <a th:href="@{/management/live-applications}" style="text-decoration: none; color: inherit; display: block;">
+                        <div class="metric-card">
+                            <div class="metric-icon blue">
+                                <i class="bi bi-file-earmark-text"></i>
+                            </div>
+                            <div class="metric-count" th:text="${liveApplicationsCount} ?: '0'">0</div>
+                            <div class="metric-label">Live Applications</div>
+                            <div class="metric-sub blue">+ Pending review queue</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-3">
+                    <!-- Active Users Card -->
+                    <a th:href="@{/management/user-directory}" style="text-decoration: none; color: inherit; display: block;">
+                        <div class="metric-card">
+                            <div class="metric-icon green">
+                                <i class="bi bi-people"></i>
+                            </div>
+                            <div class="metric-count" th:text="${activeUsersCount} ?: '0'">0</div>
+                            <div class="metric-label">Active Users</div>
+                            <div class="metric-sub green">Connected sessions</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-3">
+                    <!-- Open Incidents Card -->
+                    <a th:href="@{/management/fraud-security}" style="text-decoration: none; color: inherit; display: block;">
+                        <div class="metric-card">
+                            <div class="metric-icon red">
+                                <i class="bi bi-shield-exclamation"></i>
+                            </div>
+                            <div class="metric-count" th:text="${openIncidentsCount} ?: '0'">0</div>
+                            <div class="metric-label">Open Incidents</div>
+                            <div class="metric-sub red">Needs immediate review</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-3">
+                    <!-- System Health Card -->
+                    <a th:href="@{/management/infrastructure}" style="text-decoration: none; color: inherit; display: block;">
+                        <div class="metric-card">
+                            <div class="metric-icon teal">
+                                <i class="bi bi-activity"></i>
+                            </div>
+                            <div class="metric-count" th:text="${systemHealthPercent != null ? systemHealthPercent + '%' : '0%'}">98.5%</div>
+                            <div class="metric-label">System Health</div>
+                            <div class="metric-sub">
+                                <span class="badge-healthy" th:text="${systemHealth} ?: 'HEALTHY'">HEALTHY</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Recent Activity Panel -->
+            <div class="glass-panel p-4">
+                <h5 class="fw-bold mb-4 text-white"><i class="bi bi-journal-text me-2 text-primary"></i>Recent System Activity</h5>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Performed By User</th>
+                                <th>Action</th>
+                                <th>Resource</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="log : ${recentActivities}">
+                                <td class="font-mono text-muted" th:text="${#temporals.format(log.timestamp, 'dd MMM yyyy, hh:mm a')}">02 Jun 2026</td>
+                                <td class="fw-semibold text-white" th:text="${log.performedByUser}">User</td>
+                                <td>
+                                    <span class="badge-pill bg-primary bg-opacity-20 text-primary border border-primary border-opacity-30" th:text="${log.action}">Action</span>
+                                </td>
+                                <td class="text-muted" th:text="${log.resource}">Resource</td>
+                                <td>
+                                    <span class="badge-pill" th:classappend="${log.status == 'SUCCESS' ? 'bg-success bg-opacity-25 text-success' : 'bg-danger bg-opacity-25 text-danger'}" th:text="${log.status}">Status</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(recentActivities)}">
+                                <td colspan="5" class="text-center py-4 text-muted">No activity logs recorded.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

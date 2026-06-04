@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Search Results')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: admin_sidebar('overview')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-search me-2 text-primary"></i>Global Search Results</h1>
+                    <p class="text-muted mb-0 small">Matches found for query: <strong class="text-white" th:text="${searchQuery}">query</strong></p>
+                </div>
+            </div>
+
+            <!-- Applications Section -->
+            <div class="glass-panel p-4 mb-4">
+                <h5 class="fw-bold mb-3 text-white"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Matching Applications</h5>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>App ID</th>
+                                <th>Applicant Name</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="app : ${applicationResults}">
+                                <td class="fw-bold font-mono text-white" th:text="${app.appId}">APP-1001</td>
+                                <td class="fw-semibold text-white" th:text="${app.applicantName}">John Doe</td>
+                                <td class="text-muted" th:text="${app.type}">New Registration</td>
+                                <td>
+                                    <span class="badge-pill bg-warning bg-opacity-20 text-warning border border-warning border-opacity-30" th:text="${app.status}">PENDING_REVIEW</span>
+                                </td>
+                                <td class="text-end action-column">
+                                    <a th:href="@{/applications/{id}(id=${app.id})}" class="btn-action btn-view">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(applicationResults)}">
+                                <td colspan="5" class="text-center py-4 text-muted">No matching applications found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Vehicles Section -->
+            <div class="glass-panel p-4 mb-4">
+                <h5 class="fw-bold mb-3 text-white"><i class="bi bi-car-front me-2 text-primary"></i>Matching Vehicles</h5>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Registration No</th>
+                                <th>Manufacturer</th>
+                                <th>Model</th>
+                                <th>Owner Name</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="vehicle : ${vehicleResults}">
+                                <td class="fw-bold font-mono text-white" th:text="${vehicle.registrationNumber}">MH-12-AB-1234</td>
+                                <td class="fw-semibold text-white" th:text="${vehicle.manufacturer}">Toyota</td>
+                                <td class="text-muted" th:text="${vehicle.model}">Fortuner</td>
+                                <td class="text-muted" th:text="${vehicle.owner != null ? vehicle.owner.fullName : 'N/A'}">Owner</td>
+                                <td class="text-end action-column">
+                                    <a th:href="@{/vehicles/search(registrationNumber=${vehicle.registrationNumber})}" class="btn-action btn-view">
+                                        <i class="bi bi-search"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(vehicleResults)}">
+                                <td colspan="5" class="text-center py-4 text-muted">No matching vehicles found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Users Section -->
+            <div class="glass-panel p-4">
+                <h5 class="fw-bold mb-3 text-white"><i class="bi bi-people me-2 text-primary"></i>Matching Users</h5>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email / Username</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="u : ${userResults}">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="avatar bg-primary" th:text="${#strings.substring(u.fullName,0,2).toUpperCase()}">US</div>
+                                        <span class="fw-bold text-white" th:text="${u.fullName}">User Name</span>
+                                    </div>
+                                </td>
+                                <td class="font-mono text-muted" th:text="${u.email}">user@email.com</td>
+                                <td>
+                                    <span class="badge-pill bg-info bg-opacity-20 text-info border border-info border-opacity-30" th:text="${u.role}">CITIZEN</span>
+                                </td>
+                                <td>
+                                    <span class="badge-pill bg-success bg-opacity-20 text-success border border-success border-opacity-30" th:text="${u.status}">ACTIVE</span>
+                                </td>
+                                <td class="text-end action-column">
+                                    <a th:href="@{/management/user-directory}" class="btn-action btn-view">
+                                        <i class="bi bi-people"></i> Manage
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(userResults)}">
+                                <td colspan="5" class="text-center py-4 text-muted">No matching users found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: bajaj-bfhl-api
+    env: docker                  # Render builds the Dockerfile automatically
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: USER_ID
+        value: sarvesh_gore_23042005
+      - key: USER_EMAIL
+        value: sarveshgore230418@acropolis.in
+      - key: USER_ROLL_NUMBER
+        value: 0827CY231063
+      - key: PORT
+        value: 8080

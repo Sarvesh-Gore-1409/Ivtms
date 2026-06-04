@@ -48,7 +48,7 @@ public class AuthController {
 
         User user = User.builder()
                 .fullName(displayName(fullName, normalizedEmail))
-                .password(password)
+                .password(passwordEncoder.encode(password))
                 .email(normalizedEmail)
                 .aadhaarNumber(normalizedAadhaar)
                 .role(RoleUtils.canonicalize(role))

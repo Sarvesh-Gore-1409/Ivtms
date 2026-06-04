@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{citizen/layout :: head('My Vehicles - Citizen Dashboard')}">
+</head>
+<body>
+    <div th:replace="~{citizen/sidebar :: sidebar}"></div>
+    <div class="main-wrapper">
+        <header th:replace="~{citizen/layout :: topbar}"></header>
+        <main class="content-area">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="h4 fw-800 mb-0">My Vehicles</h2>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#linkVehicleModal">Link Existing</button>
+                    <a th:href="@{/citizen/register-vehicle}" class="btn btn-premium shadow-sm">
+                        <i class="bi bi-plus-lg me-2"></i>Register New
+                    </a>
+                </div>
+            </div>
+
+            <div class="glass-panel">
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Reg Number</th>
+                                <th>Manufacturer</th>
+                                <th>Model</th>
+                                <th>Fuel Type</th>
+                                <th>Year</th>
+                                <th>Color</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="vehicle : ${vehicles}">
+                                <td class="fw-bold text-primary" th:text="${vehicle.registrationNumber}"></td>
+                                <td th:text="${vehicle.manufacturer}"></td>
+                                <td th:text="${vehicle.model}"></td>
+                                <td th:text="${vehicle.fuelType}"></td>
+                                <td th:text="${vehicle.manufacturingYear}"></td>
+                                <td th:text="${vehicle.color} ?: 'N/A'"></td>
+                                <td>
+                                    <span th:text="${vehicle.operationalStatus != null ? vehicle.operationalStatus : 'ACTIVE'}"
+                                          class="badge-pill"
+                                          th:classappend="${vehicle.operationalStatus == 'ACTIVE' || vehicle.operationalStatus == null} ? 'badge-success' : 'badge-danger'">
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a th:href="@{/citizen/insurance(vehicleId=${vehicle.id})}" class="btn btn-sm btn-outline-primary me-2">
+                                        Insurance
+                                    </a>
+                                    <a th:href="@{/citizen/puc-status(vehicleId=${vehicle.id})}" class="btn btn-sm btn-outline-primary me-2">
+                                        PUC
+                                    </a>
+                                    <a th:href="@{/citizen/documents}" class="btn btn-sm btn-light">
+                                        Docs
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(vehicles)}">
+                                <td colspan="8" class="text-center py-4 text-muted">
+                                    No vehicles registered yet.
+                                    <a th:href="@{/citizen/register-vehicle}" class="ms-2 fw-bold">
+                                        Register one now
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div th:replace="~{citizen/layout :: modals}"></div>
+    <th:block th:replace="~{citizen/layout :: scripts}"></th:block>
+</body>
+</html>

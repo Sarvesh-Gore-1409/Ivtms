@@ -42,15 +42,36 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         logger.info("User found: {} with database role: {}", user.getEmail(), user.getRole());
         
-        // Debug: Check if authorities are generated correctly
-        String authority = RoleUtils.toAuthority(user.getRole());
-        logger.info("DEBUG USERDETAILS: Email='{}', DBRole='{}', GeneratedAuthority='{}', PasswordInDB='{}'", 
-                     user.getEmail(), user.getRole(), authority, user.getPassword());
-
+        java.util.List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
+        String rawRole = user.getRole() != null ? user.getRole().trim().toUpperCase(Locale.ROOT) : "CITIZEN";
+        
+        // Base authority mapping
+        String baseAuthority = rawRole.startsWith("ROLE_") ? rawRole : "ROLE_" + rawRole;
+        authorities.add(new SimpleGrantedAuthority(baseAuthority));
+        
+        // Add mapped alias authorities for Spring Security compatibility (e.g. hasAnyRole check)
+        if (rawRole.contains("RTO")) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_RTO"));
+            authorities.add(new SimpleGrantedAuthority("ROLE_RTO_OFFICER"));
+        } else if (rawRole.contains("INSPECTOR")) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_INSPECTOR"));
+            authorities.add(new SimpleGrantedAuthority("ROLE_PUC_INSPECTOR"));
+        } else if (rawRole.contains("ADMIN")) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+            authorities.add(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"));
+        } else if (rawRole.contains("CITIZEN") || rawRole.equals("USER")) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_CITIZEN"));
+        } else {
+            authorities.add(new SimpleGrantedAuthority("ROLE_CITIZEN"));
+        }
+        
+        logger.info("DEBUG USERDETAILS: Email='{}', DBRole='{}', Authorities='{}', PasswordInDB='{}'", 
+                     user.getEmail(), user.getRole(), authorities, user.getPassword());
+ 
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPassword(),
-                Collections.singletonList(new SimpleGrantedAuthority(authority))
+                authorities
         );
     }
 }

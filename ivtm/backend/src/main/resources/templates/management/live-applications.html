@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Live Applications')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: admin_sidebar('live-applications')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Live Applications Ledger</h1>
+                    <p class="text-muted mb-0 small">Review, verify, and action registrations waiting in queue.</p>
+                </div>
+            </div>
+
+            <!-- Applications Ledger -->
+            <div class="glass-panel p-4">
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>App ID</th>
+                                <th>Owner Name</th>
+                                <th>Type</th>
+                                <th>Submission Date</th>
+                                <th>Risk Level</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="app : ${applications}">
+                                <td class="fw-bold font-mono text-white" th:text="${app.appId}">APP-1001</td>
+                                <td class="fw-semibold text-white" th:text="${app.applicantName}">John Doe</td>
+                                <td>
+                                    <span class="badge-pill bg-info bg-opacity-20 text-info border border-info border-opacity-30" th:text="${app.type}">New Registration</span>
+                                </td>
+                                <td class="text-muted" th:text="${#temporals.format(app.submittedAt, 'dd MMM yyyy, hh:mm a')}">02 Jun 2026</td>
+                                <td>
+                                    <span class="badge-pill" 
+                                          th:classappend="${app.fraudRiskScore != null and app.fraudRiskScore >= 60 ? 'bg-danger bg-opacity-25 text-danger border border-danger border-opacity-40' : (app.fraudRiskScore != null and app.fraudRiskScore >= 30 ? 'bg-warning bg-opacity-25 text-warning border border-warning border-opacity-40' : 'bg-success bg-opacity-25 text-success border border-success border-opacity-40')}"
+                                          th:text="${app.fraudRiskScore != null and app.fraudRiskScore >= 60 ? 'HIGH' : (app.fraudRiskScore != null and app.fraudRiskScore >= 30 ? 'MEDIUM' : 'LOW')}">Low</span>
+                                </td>
+                                <td>
+                                    <span class="badge-pill bg-warning bg-opacity-20 text-warning border border-warning border-opacity-30" th:text="${app.status}">PENDING_REVIEW</span>
+                                </td>
+                                <td class="text-end action-column">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <a th:href="@{/applications/{id}(id=${app.id})}" class="btn-action btn-view">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                        <form th:action="@{/applications/{id}/approve(id=${app.id})}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to approve this application?')">
+                                            <button type="submit" class="btn-action btn-verify">
+                                                <i class="bi bi-check-circle"></i> Approve
+                                            </button>
+                                        </form>
+                                        <form th:action="@{/applications/{id}/reject(id=${app.id})}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to reject this application?')">
+                                            <button type="submit" class="btn-action btn-reject">
+                                                <i class="bi bi-x-circle"></i> Reject
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(applications)}">
+                                <td colspan="7" class="text-center py-4 text-muted">No applications pending review.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

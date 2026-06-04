@@ -102,9 +102,44 @@
             return;
         }
 
-        form.addEventListener('submit', function (e) {
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
             if (!validateForm()) {
-                e.preventDefault();
+                return;
+            }
+
+            var btn = form.querySelector('button[type="submit"]');
+            var originalBtnHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Signing in...';
+
+            try {
+                var formData = new FormData(form);
+                var response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new URLSearchParams(formData),
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                var data = await response.json();
+
+                if (response.ok && data.success) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = originalBtnHtml;
+                    
+                    if (data.errorCode === 'INVALID_PASSWORD') {
+                        getEl('passwordField').value = '';
+                    }
+                    showFeedback(data.message || 'Login failed. Please try again.', 'danger');
+                }
+            } catch (err) {
+                btn.disabled = false;
+                btn.innerHTML = originalBtnHtml;
+                showFeedback('Network error occurred. Please try again.', 'danger');
             }
         });
     }

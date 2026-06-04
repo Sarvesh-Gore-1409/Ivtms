@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -25,7 +26,27 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Optional;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.lang.management.ManagementFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
 @Service
+@Transactional(readOnly = true)
 public class PUCService {
 
     @Autowired
@@ -118,12 +139,14 @@ public class PUCService {
                 .vehicle(vehicle)
                 .documentType("PUC")
                 .documentNumber(savedCertificate.getCertificateNumber())
+                .provider(savedCertificate.getCenterName() != null ? savedCertificate.getCenterName() : "IVTMS PUC Center")
                 .issueDate(savedCertificate.getTestDate())
                 .expiryDate(savedCertificate.getExpiryDate())
                 .status("PASS".equalsIgnoreCase(savedCertificate.getResult()) ? "VERIFIED" : "REJECTED")
                 .fileUrl("puc_" + savedCertificate.getCertificateNumber() + ".pdf")
                 .isActive(true)
                 .build();
+        doc.setFilePath("uploads/documents/puc_" + savedCertificate.getCertificateNumber() + ".pdf");
         documentRepository.save(doc);
         
         // Send push notification to the owner
@@ -190,11 +213,6 @@ public class PUCService {
         User inspector = userRepository.findByEmailIgnoreCase(inspectorEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Inspector not found"));
         List<PUCCertificate> certs = pucRepository.findByInspectorIdOrderByTestDateDesc(inspector.getId());
-        if (certs.isEmpty()) {
-            certs = pucRepository.findAll().stream()
-                    .sorted(Comparator.comparing(PUCCertificate::getTestDate, Comparator.nullsLast(Comparator.reverseOrder())))
-                    .collect(Collectors.toList());
-        }
         if (rcFilter != null && !rcFilter.isBlank()) {
             String needle = rcFilter.trim().toUpperCase();
             certs = certs.stream()
@@ -211,9 +229,6 @@ public class PUCService {
         User inspector = userRepository.findByEmailIgnoreCase(inspectorEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Inspector not found"));
         List<PUCCertificate> certs = pucRepository.findByInspectorIdOrderByTestDateDesc(inspector.getId());
-        if (certs.isEmpty()) {
-            certs = pucRepository.findAll();
-        }
 
         LocalDate today = LocalDate.now();
         YearMonth thisMonth = YearMonth.now();
@@ -319,10 +334,18 @@ public class PUCService {
     }
 
     private PUCCertificateSummaryDTO toSummaryDto(PUCCertificate cert) {
+        String regNo = null;
+        if (cert.getVehicle() != null) {
+            try {
+                regNo = cert.getVehicle().getRegistrationNumber();
+            } catch (Exception e) {
+                regNo = "N/A";
+            }
+        }
         return PUCCertificateSummaryDTO.builder()
                 .id(cert.getId())
                 .certificateNumber(cert.getCertificateNumber())
-                .registrationNumber(cert.getVehicle() != null ? cert.getVehicle().getRegistrationNumber() : null)
+                .registrationNumber(regNo)
                 .testDate(cert.getTestDate())
                 .expiryDate(cert.getExpiryDate())
                 .carbonMonoxideLevel(cert.getCarbonMonoxideLevel())
@@ -332,5 +355,34 @@ public class PUCService {
                 .status(cert.getStatus())
                 .fuelType(cert.getFuelType())
                 .build();
+    }
+
+    @Transactional
+    public PUCCertificate overridePUCStatus(Long pucId, String newStatus, String result, String officerEmail) {
+        PUCCertificate cert = pucRepository.findById(pucId)
+                .orElseThrow(() -> new ResourceNotFoundException("PUC Certificate not found: " + pucId));
+        
+        cert.setStatus(newStatus);
+        cert.setResult(result);
+        
+        Vehicle vehicle = cert.getVehicle();
+        if (vehicle != null) {
+            if ("PASS".equalsIgnoreCase(result) && "ACTIVE".equalsIgnoreCase(newStatus)) {
+                vehicle.setStatus("COMPLIANT");
+            } else {
+                vehicle.setStatus("NON_COMPLIANT");
+            }
+            vehicleRepository.save(vehicle);
+        }
+        
+        pucRepository.save(cert);
+        
+        if (vehicle != null && vehicle.getOwner() != null) {
+            notificationService.sendNotification(vehicle.getOwner(),
+                    "Your PUC Certificate " + cert.getCertificateNumber() + " has been manually overridden to " + newStatus + " (" + result + ") by RTO.",
+                    "PUC_OVERRIDDEN");
+        }
+        
+        return cert;
     }
 }

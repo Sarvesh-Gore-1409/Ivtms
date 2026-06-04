@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Vehicle Details')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:if="${user != null and (user.role == 'ADMIN' or user.role == 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: admin_sidebar('registry')}"></div>
+    <div th:if="${user == null or (user.role != 'ADMIN' and user.role != 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: sidebar('registry')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-car-front me-2 text-primary"></i>Vehicle Specifications Profile</h1>
+                    <p class="text-muted mb-0 small">Overview of mechanical properties, registry standing, and compliance document credentials.</p>
+                </div>
+                <a href="/fleet-registry" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Fleet Registry
+                </a>
+            </div>
+
+            <div class="row g-4">
+                <!-- Mechanical Specs -->
+                <div class="col-lg-8">
+                    <div class="panel h-100">
+                        <div class="panel-header border-bottom border-secondary pb-3 mb-4">
+                            <h2 class="panel-title text-info"><i class="bi bi-gear-wide-connected me-2"></i>Registration & Mechanical Specifications</h2>
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Registration Number</span>
+                                    <span class="fs-5 fw-bold font-monospace text-warning" th:text="${vehicle.registrationNumber}">MH-12-AB-1234</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Manufacturer & Model</span>
+                                    <span class="fs-5 fw-bold text-white" th:text="${vehicle.manufacturer + ' ' + (vehicle.model ?: '')}">Tata Nexon</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Chassis Number</span>
+                                    <span class="fs-6 font-monospace text-white" th:text="${vehicle.chassisNumber}">CHAS-123456</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Engine Number</span>
+                                    <span class="fs-6 font-monospace text-white" th:text="${vehicle.engineNumber}">ENG-123456</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Fuel Type</span>
+                                    <span class="fw-semibold text-white" th:text="${vehicle.fuelType}">Electric</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Vehicle Type</span>
+                                    <span class="fw-semibold text-white" th:text="${vehicle.vehicleType ?: 'SUV'}">SUV</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Color</span>
+                                    <span class="fw-semibold text-white" th:text="${vehicle.color ?: 'N/A'}">White</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Manufacturing Year</span>
+                                    <span class="fw-semibold text-white" th:text="${vehicle.manufacturingYear}">2022</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Assigned Depot</span>
+                                    <span class="fw-semibold text-white" th:text="${vehicle.assignedDepot ?: 'N/A'}">West Depot</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                                    <span class="text-muted small d-block">Operational Standing</span>
+                                    <span class="badge" th:text="${vehicle.operationalStatus ?: 'ACTIVE'}"
+                                          th:classappend="${vehicle.operationalStatus == 'SUSPENDED' ? 'bg-danger' : 'bg-success'}">ACTIVE</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compliance Standing & Owner -->
+                <div class="col-lg-4">
+                    <div class="panel mb-4">
+                        <div class="panel-header border-bottom border-secondary pb-3 mb-4">
+                            <h2 class="panel-title text-success"><i class="bi bi-shield-check me-2"></i>Owner Profile</h2>
+                        </div>
+                        <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary mb-3">
+                            <span class="text-muted small d-block">Full Name</span>
+                            <span class="fs-5 fw-bold text-white" th:text="${vehicle.owner != null ? vehicle.owner.fullName : 'No Owner Linked'}">John Doe</span>
+                        </div>
+                        <div class="p-3 bg-dark bg-opacity-20 rounded-3 border border-secondary">
+                            <span class="text-muted small d-block">Contact Email</span>
+                            <span class="fs-6 font-monospace text-info" th:text="${vehicle.owner != null ? vehicle.owner.email : 'N/A'}">john.doe@example.com</span>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header border-bottom border-secondary pb-3 mb-4">
+                            <h2 class="panel-title text-warning"><i class="bi bi-file-earmark-lock2 me-2"></i>Document Verification Status</h2>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-2 border-bottom border-secondary">
+                            <span class="text-muted">Insurance Status</span>
+                            <span class="badge" th:text="${insuranceStatus}"
+                                  th:classappend="${insuranceStatus == 'VALID' ? 'bg-success' : (insuranceStatus == 'EXPIRED' ? 'bg-danger' : 'bg-warning text-dark')}">VALID</span>
+                        </div>
+                        <div class="mb-3 text-muted small" th:if="${latestPolicy != null}">
+                            Policy Number: <span class="text-white font-monospace" th:text="${latestPolicy.policyNumber}">POL123</span><br/>
+                            Expires on: <span class="text-white" th:text="${#temporals.format(latestPolicy.expiryDate, 'dd MMM yyyy')}">01 Jan 2027</span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-2 border-bottom border-secondary">
+                            <span class="text-muted">PUC Emission Status</span>
+                            <span class="badge" th:text="${pucStatus}"
+                                  th:classappend="${pucStatus == 'VALID' ? 'bg-success' : (pucStatus == 'EXPIRED' ? 'bg-danger' : 'bg-warning text-dark')}">VALID</span>
+                        </div>
+                        <div class="text-muted small" th:if="${latestPuc != null}">
+                            Certificate Number: <span class="text-white font-monospace" th:text="${latestPuc.certificateNumber}">PUC123</span><br/>
+                            Expires on: <span class="text-white" th:text="${#temporals.format(latestPuc.expiryDate, 'dd MMM yyyy')}">01 Jan 2027</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

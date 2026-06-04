@@ -64,7 +64,7 @@ public class UserStatusController {
             m.put("pucStatus", a.getPucStatus());
             // Estimated processing time
             String eta = switch (a.getStatus()) {
-                case "PENDING_APPROVAL" -> "3-5 business days";
+                case "PENDING_APPROVAL", "PENDING_REVIEW" -> "3-5 business days";
                 case "UNDER_REVIEW" -> "1-2 business days";
                 case "ACTION_REQUIRED" -> "Awaiting your documents";
                 case "HOLD" -> "Under senior review";

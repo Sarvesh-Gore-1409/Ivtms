@@ -26,6 +26,12 @@ public class VehicleController {
         return ResponseEntity.ok(vehicleService.registerVehicle(vehicleDTO));
     }
 
+    @PostMapping("/update/{id}")
+    public ResponseEntity<VehicleDTO> updateVehicle(@PathVariable Long id, @Valid @RequestBody VehicleDTO vehicleDTO) {
+        return ResponseEntity.ok(vehicleService.updateVehicle(id, vehicleDTO));
+    }
+
+
     @GetMapping
     public ResponseEntity<?> getVehicleByQuery(@RequestParam(required = false) String rc) {
         if (rc != null) {

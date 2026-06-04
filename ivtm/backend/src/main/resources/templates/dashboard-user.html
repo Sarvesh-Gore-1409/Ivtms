@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Citizen Console | IVTMS</title>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || localStorage.getItem('rto-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
     <!-- Fonts & Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
@@ -281,10 +287,12 @@
             </div>
 
             <div class="nav-item" style="margin-top: 2rem;">
-                <form th:action="@{/logout}" method="post" id="logoutForm" style="display:none;"></form>
-                <a href="javascript:document.getElementById('logoutForm').submit()" class="nav-link text-danger fw-bold">
-                    <i class="bi bi-box-arrow-right"></i> Logout
-                </a>
+                <form th:action="@{/logout}" method="POST" style="display:inline;" class="w-100">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="nav-link text-danger fw-bold w-100" style="border: none; background: none; text-align: left; padding: 12px 16px;">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </form>
             </div>
         </nav>
     </aside>
@@ -297,6 +305,9 @@
                 <p class="text-muted small mb-0">Your vehicle compliance is <span class="text-success fw-bold">Up to Date</span></p>
             </div>
             <div class="d-flex align-items-center gap-3">
+                <button id="theme-toggle" class="btn btn-link text-decoration-none p-2" style="color: var(--text-main); font-size: 1.25rem;">
+                    <i class="bi bi-moon-stars"></i>
+                </button>
                 <div class="avatar" th:text="${user != null ? #strings.substring(user.fullName,0,1) : 'U'}">U</div>
                 <div class="d-none d-md-block text-start">
                     <div class="fw-bold small" th:text="${user != null ? user.fullName : 'Citizen User'}">Citizen User</div>
@@ -404,21 +415,50 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr th:each="app, stat : ${applications}" th:if="${stat.index < 3}">
-                                            <td class="fw-bold" th:text="${app.appId}">APP-12345</td>
-                                            <td th:text="${app.type}">New Registration</td>
-                                            <td th:text="${app.manufacturer + ' ' + app.vehicleModel}">Honda City</td>
-                                            <td th:text="${app.submittedAt != null ? #temporals.format(app.submittedAt, 'dd MMM yyyy') : 'N/A'}">12 May 2024</td>
-                                            <td class="text-end">
-                                                <div class="d-flex justify-content-end align-items-center gap-2">
-                                                    <span th:class="'badge-pill ' + (${app.status == 'APPROVED' ? 'badge-success' : (app.status == 'REJECTED' ? 'badge-danger' : 'badge-warning')})"
-                                                          th:text="${app.status}">PENDING</span>
-                                                    <button th:if="${app.status == 'ACTION_REQUIRED'}" 
-                                                            class="btn btn-sm btn-primary rounded-pill px-3"
-                                                            th:onclick="'openResolveModal(' + ${app.id} + ')'">Resolve</button>
-                                                </div>
-                                            </td>
-                                        </tr>
+                                        <th:block th:each="app, stat : ${applications}" th:if="${stat.index < 3}">
+                                            <tr th:attr="data-app-id=${app.appId}">
+                                                <td class="fw-bold" th:text="${app.appId}">APP-12345</td>
+                                                <td th:text="${app.type}">New Registration</td>
+                                                <td th:text="${app.manufacturer + ' ' + app.vehicleModel}">Honda City</td>
+                                                <td th:text="${app.submittedAt != null ? #temporals.format(app.submittedAt, 'dd MMM yyyy') : 'N/A'}">12 May 2024</td>
+                                                <td class="text-end">
+                                                    <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                                                        <span th:class="'badge-pill ' + (${app.status == 'APPROVED' ? 'badge-success' : (app.status == 'REJECTED' ? 'badge-danger' : 'badge-warning')})"
+                                                              th:text="${app.status}">PENDING</span>
+                                                        
+                                                        <!-- Re-Register button next to status if REJECTED -->
+                                                        <a th:if="${app.status == 'REJECTED'}"
+                                                           th:href="@{/applications/{id}/reregister(id=${app.id})}"
+                                                           class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold"
+                                                           style="font-size: 0.75rem; background-color: var(--primary-accent); border-color: var(--primary-accent);">
+                                                            <i class="bi bi-arrow-clockwise me-1"></i> Re-Register
+                                                        </a>
+
+                                                        <!-- Info Trigger next to status if REJECTED -->
+                                                        <button th:if="${app.status == 'REJECTED'}"
+                                                                class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1"
+                                                                style="font-size: 0.75rem;"
+                                                                th:attr="onclick='toggleRejectionReason(' + ${app.id} + ')'"
+                                                                title="View Rejection Reason">
+                                                            <i class="bi bi-info-circle-fill"></i> Why Rejected?
+                                                        </button>
+
+                                                        <button th:if="${app.status == 'ACTION_REQUIRED'}" 
+                                                                class="btn btn-sm btn-primary rounded-pill px-3"
+                                                                th:onclick="'openResolveModal(' + ${app.id} + ')'">Resolve</button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <!-- Expandable Info Box below the rejected row -->
+                                            <tr th:if="${app.status == 'REJECTED'}" th:id="'rejection-reason-' + ${app.id}" class="rejection-info-row" style="display: none; background-color: #fee2e2;">
+                                                <td colspan="5" class="py-2 px-3 border-0">
+                                                    <div class="m-1 shadow-sm" style="border: 1px solid #fca5a5; border-left: 4px solid #ef4444; padding: 0.75rem 1rem; color: #991b1b; font-size: 0.85rem; border-radius: 8px; background-color: #fff5f5; text-align: left;">
+                                                        <i class="bi bi-exclamation-octagon-fill me-2 fs-6 text-danger"></i>
+                                                        <strong>Rejected by:</strong> <span th:text="${app.rejectedByOfficer != null ? app.rejectedByOfficer : 'RTO Officer'}">Officer Sharma</span> on <span th:text="${app.rejectedAt != null ? #temporals.format(app.rejectedAt, 'dd MMM yyyy') + ' at ' + #temporals.format(app.rejectedAt, 'hh:mm a') : 'N/A'}">02 Jun 2026 at 3:45 PM</span> &mdash; <strong>Reason:</strong> <span th:text="${app.rejectionReason}">Insurance certificate appears invalid and does not match vehicle chassis number.</span>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </th:block>
                                         <tr th:if="${#lists.isEmpty(applications)}">
                                             <td colspan="5" class="text-center py-4 text-muted">No recent applications found.</td>
                                         </tr>
@@ -706,21 +746,50 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="app : ${applications}" th:attr="data-app-id=${app.appId}">
-                                    <td class="fw-bold" th:text="${app.appId}">APP-12345</td>
-                                    <td th:text="${app.type}">New Registration</td>
-                                    <td th:text="${app.manufacturer + ' ' + app.vehicleModel}">Honda City</td>
-                                    <td th:text="${app.submittedAt != null ? #temporals.format(app.submittedAt, 'dd MMM yyyy') : 'N/A'}">12 May 2024</td>
-                                    <td class="text-end">
-                                        <div class="d-flex justify-content-end align-items-center gap-2">
-                                            <span th:class="'badge-pill app-status-badge ' + (${app.status == 'APPROVED' ? 'badge-success' : (app.status == 'REJECTED' ? 'badge-danger' : (app.status == 'UNDER_REVIEW' ? 'bg-info text-white' : 'badge-warning'))})"
-                                                  th:text="${app.status}">PENDING</span>
-                                            <button th:if="${app.status == 'ACTION_REQUIRED'}" 
-                                                    class="btn btn-sm btn-primary rounded-pill px-3"
-                                                    th:onclick="'openResolveModal(' + ${app.id} + ')'">Resolve</button>
-                                        </div>
-                                    </td>
-                                </tr>
+                                <th:block th:each="app : ${applications}">
+                                    <tr th:attr="data-app-id=${app.appId}">
+                                        <td class="fw-bold" th:text="${app.appId}">APP-12345</td>
+                                        <td th:text="${app.type}">New Registration</td>
+                                        <td th:text="${app.manufacturer + ' ' + app.vehicleModel}">Honda City</td>
+                                        <td th:text="${app.submittedAt != null ? #temporals.format(app.submittedAt, 'dd MMM yyyy') : 'N/A'}">12 May 2024</td>
+                                        <td class="text-end">
+                                            <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                                                <span th:class="'badge-pill app-status-badge ' + (${app.status == 'APPROVED' ? 'badge-success' : (app.status == 'REJECTED' ? 'badge-danger' : (app.status == 'UNDER_REVIEW' ? 'bg-info text-white' : 'badge-warning'))})"
+                                                      th:text="${app.status}">PENDING</span>
+
+                                                <!-- Re-Register button next to status if REJECTED -->
+                                                <a th:if="${app.status == 'REJECTED'}"
+                                                   th:href="@{/applications/{id}/reregister(id=${app.id})}"
+                                                   class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold"
+                                                   style="font-size: 0.75rem; background-color: var(--primary-accent); border-color: var(--primary-accent);">
+                                                    <i class="bi bi-arrow-clockwise me-1"></i> Re-Register
+                                                </a>
+
+                                                <!-- Info Trigger next to status if REJECTED -->
+                                                <button th:if="${app.status == 'REJECTED'}"
+                                                        class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1"
+                                                        style="font-size: 0.75rem;"
+                                                        th:attr="onclick='toggleRejectionReason(' + ${app.id} + ')'"
+                                                        title="View Rejection Reason">
+                                                    <i class="bi bi-info-circle-fill"></i> Why Rejected?
+                                                </button>
+
+                                                <button th:if="${app.status == 'ACTION_REQUIRED'}" 
+                                                        class="btn btn-sm btn-primary rounded-pill px-3"
+                                                        th:onclick="'openResolveModal(' + ${app.id} + ')'">Resolve</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <!-- Expandable Info Box below the rejected row -->
+                                    <tr th:if="${app.status == 'REJECTED'}" th:id="'rejection-reason-' + ${app.id}" class="rejection-info-row" style="display: none; background-color: #fee2e2;">
+                                        <td colspan="5" class="py-2 px-3 border-0">
+                                            <div class="m-1 shadow-sm" style="border: 1px solid #fca5a5; border-left: 4px solid #ef4444; padding: 0.75rem 1rem; color: #991b1b; font-size: 0.85rem; border-radius: 8px; background-color: #fff5f5; text-align: left;">
+                                                <i class="bi bi-exclamation-octagon-fill me-2 fs-6 text-danger"></i>
+                                                <strong>Rejected by:</strong> <span th:text="${app.rejectedByOfficer != null ? app.rejectedByOfficer : 'RTO Officer'}">Officer Sharma</span> on <span th:text="${app.rejectedAt != null ? #temporals.format(app.rejectedAt, 'dd MMM yyyy') + ' at ' + #temporals.format(app.rejectedAt, 'hh:mm a') : 'N/A'}">02 Jun 2026 at 3:45 PM</span> &mdash; <strong>Reason:</strong> <span th:text="${app.rejectionReason}">Insurance certificate appears invalid and does not match vehicle chassis number.</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </th:block>
                                 <tr th:if="${#lists.isEmpty(applications)}">
                                     <td colspan="5" class="text-center py-4 text-muted">No applications found.</td>
                                 </tr>
@@ -864,7 +933,7 @@
             </div>
         </div>
     </div>
-
+ 
     <!-- Register Vehicle Modal -->
     <div class="modal fade" id="registerVehicleModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -1021,6 +1090,7 @@
         .step-label { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
         .progress-step.active .step-label { color: var(--primary-accent); }
     </style>
+ 
     <div class="modal fade" id="linkVehicleModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content glass-panel border-0 m-0">
@@ -1111,9 +1181,16 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
+    <!-- Thymeleaf Context Script: Evaluates Server Variables -->
     <script th:inline="javascript">
         /*<![CDATA[*/
         const CURRENT_USER_ID = /*[[${user != null ? user.id : 0}]]*/ 0;
+        const INITIAL_SECTION = /*[[${section != null ? section : 'overview'}]]*/ 'overview';
+        /*]]>*/
+    </script>
+
+    <!-- Main JavaScript Logic (No inline Thymeleaf parsing to prevent template literal crashes) -->
+    <script>
         let currentRegStep = 1;
 
         // Reset registration modal when opened
@@ -1148,6 +1225,11 @@
                     const form = document.getElementById('registrationForm');
                     if (form) form.reset();
                 });
+            }
+
+            // Switch to the correct initial section (overview, vehicles, documents, etc.)
+            if (typeof INITIAL_SECTION !== 'undefined' && INITIAL_SECTION) {
+                switchSection(INITIAL_SECTION);
             }
         });
 
@@ -1436,20 +1518,26 @@
             });
         }
         function openResolveModal(appId) {
-            // Find application details in the list
-            const apps = /*[[${applications}]]*/ [];
-            const app = apps.find(a => a.id == appId);
-            
-            if (app) {
-                document.getElementById('resolveAppId').value = appId;
-                document.getElementById('resolveRemarks').innerText = app.remarks || 'No specific remarks provided. Please review your details.';
-                document.getElementById('resolveAadhaar').value = app.aadhaarNumber || '';
-                document.getElementById('resolvePhone').value = app.phoneNumber || '';
-                document.getElementById('resolveAddress').value = app.address || '';
-                
-                const modal = new bootstrap.Modal(document.getElementById('resolveActionModal'));
-                modal.show();
-            }
+            Swal.fire({ title: 'Loading...', didOpen: () => Swal.showLoading() });
+            fetch(`/api/applications/${appId}`)
+                .then(res => res.json())
+                .then(response => {
+                    if (response.success && response.data) {
+                        const app = response.data;
+                        document.getElementById('resolveAppId').value = appId;
+                        document.getElementById('resolveRemarks').innerText = app.remarks || 'No specific remarks provided. Please review your details.';
+                        document.getElementById('resolveAadhaar').value = app.aadhaarNumber || '';
+                        document.getElementById('resolvePhone').value = app.phoneNumber || '';
+                        document.getElementById('resolveAddress').value = app.address || '';
+                        
+                        Swal.close();
+                        const modal = new bootstrap.Modal(document.getElementById('resolveActionModal'));
+                        modal.show();
+                    } else {
+                        Swal.fire('Error', response.message || 'Failed to load application details', 'error');
+                    }
+                })
+                .catch(err => Swal.fire('Error', 'Network error. Failed to load details.', 'error'));
         }
 
         function submitResolveAction() {
@@ -1482,7 +1570,48 @@
             })
             .catch(err => Swal.fire('Error', 'Failed to update application.', 'error'));
         }
-        /*]]>*/
+
+        function toggleRejectionReason(appId) {
+            var element = document.getElementById('rejection-reason-' + appId);
+            if (element) {
+                if (element.style.display === 'none') {
+                    element.style.display = 'table-row';
+                } else {
+                    element.style.display = 'none';
+                }
+            }
+        }
+
+        // Theme toggling
+        const themeToggle = document.getElementById('theme-toggle');
+        const root = document.documentElement;
+        const body = document.body;
+
+        function updateThemeIcon(theme) {
+            if (themeToggle) {
+                themeToggle.innerHTML = theme === 'dark' 
+                    ? '<i class="bi bi-sun"></i>' 
+                    : '<i class="bi bi-moon-stars"></i>';
+            }
+        }
+
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = body.getAttribute('data-theme') || root.getAttribute('data-theme') || 'light';
+                const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-theme', nextTheme);
+                body.setAttribute('data-theme', nextTheme);
+                localStorage.setItem('theme', nextTheme);
+                localStorage.setItem('rto-theme', nextTheme);
+                updateThemeIcon(nextTheme);
+            });
+        }
+
+        // Initialize Theme
+        const savedTheme = localStorage.getItem('theme') || localStorage.getItem('rto-theme') || 'light';
+        root.setAttribute('data-theme', savedTheme);
+        body.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
     </script>
 <script th:src="@{/js/citizen-realtime.js}"></script>
 </body>

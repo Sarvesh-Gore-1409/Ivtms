@@ -9,6 +9,7 @@ import com.ivtms.repository.UserRepository;
 import com.ivtms.repository.VehicleRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -22,6 +23,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional(readOnly = true)
 public class DocumentService {
 
     @Autowired
@@ -36,18 +38,27 @@ public class DocumentService {
     @Autowired
     private AuditLogService auditLogService;
 
-    private final String UPLOAD_DIR = "uploads/documents/";
+    @org.springframework.beans.factory.annotation.Value("${app.upload.dir:./uploads/documents}")
+    private String uploadDir;
 
+    public String saveFile(MultipartFile file) throws IOException {
+        Path uploadPath = Paths.get(uploadDir);
+        if (!Files.exists(uploadPath)) {
+            Files.createDirectories(uploadPath);
+        }
+        String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
+        Path filePath = uploadPath.resolve(fileName);
+        Files.copy(file.getInputStream(), filePath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return filePath.toString();
+    }
+
+    @Transactional
     public DocumentDTO uploadDocument(Long userId, Long vehicleId, String type, String number, String provider, LocalDate issueDate, LocalDate expiryDate, MultipartFile file) throws IOException {
         User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
         Vehicle vehicle = vehicleId != null ? vehicleRepository.findById(vehicleId).orElse(null) : null;
 
-        File uploadDir = new File(UPLOAD_DIR);
-        if (!uploadDir.exists()) uploadDir.mkdirs();
-
-        String filename = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-        Path filePath = Paths.get(UPLOAD_DIR + filename);
-        Files.write(filePath, file.getBytes());
+        String savedPath = saveFile(file);
+        String filename = Paths.get(savedPath).getFileName().toString();
 
         Document doc = Document.builder()
                 .owner(user)
@@ -61,6 +72,8 @@ public class DocumentService {
                 .status("PENDING")
                 .isActive(true)
                 .build();
+        doc.setFilePath(savedPath);
+        doc.setFileName(filename);
 
         Document saved = documentRepository.save(doc);
         
@@ -80,6 +93,7 @@ public class DocumentService {
                 .stream().map(this::toDTO).collect(Collectors.toList());
     }
 
+    @Transactional
     public DocumentDTO verifyDocument(Long docId, Long officerId, String status, String remarks) {
         Document doc = documentRepository.findById(docId).orElseThrow(() -> new RuntimeException("Document not found"));
         User officer = userRepository.findById(officerId).orElseThrow(() -> new RuntimeException("Officer not found"));
@@ -95,6 +109,7 @@ public class DocumentService {
         return toDTO(saved);
     }
 
+    @Transactional
     public void deleteDocument(Long docId, Long userId) {
         Document doc = documentRepository.findById(docId).orElseThrow();
         if(!doc.getOwner().getId().equals(userId)) throw new RuntimeException("Unauthorized");

@@ -14,13 +14,15 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/applications")
-@org.springframework.transaction.annotation.Transactional
 public class ApplicationController {
 
     private static final Logger log = LoggerFactory.getLogger(ApplicationController.class);
 
     @Autowired
     private ApplicationRepository applicationRepository;
+
+    @Autowired
+    private com.ivtms.repository.DocumentRepository documentRepository;
 
     @Autowired
     private com.ivtms.service.FileStorageService fileStorageService;
@@ -41,6 +43,7 @@ public class ApplicationController {
     private com.ivtms.service.RiskEngineService riskEngineService;
 
     @GetMapping
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<java.util.List<com.ivtms.dto.ApplicationDTO>> listAll() {
         return ResponseEntity.ok(applicationRepository.findAll().stream()
                 .map(this::convertToDTO)
@@ -48,10 +51,62 @@ public class ApplicationController {
     }
 
     @GetMapping("/{id}")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> getApplicationDetails(@PathVariable Long id) {
-        Application app = applicationRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Application not found"));
-        return ResponseEntity.ok(convertToDTO(app));
+        if (id == null || id <= 0) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Invalid application ID"
+            ));
+        }
+        return applicationRepository.findById(id)
+                .map(app -> ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Application fetched successfully",
+                    "data", convertToDTO(app)
+                )))
+                .orElse(ResponseEntity.status(org.springframework.http.HttpStatus.NOT_FOUND)
+                        .body(Map.of(
+                            "success", false,
+                            "message", "Application not found with ID: " + id
+                        )));
+    }
+
+    /**
+     * RESTful approve shortcut — delegates to the existing POST /{id}/status logic.
+     * PATCH /api/applications/{id}/approve
+     */
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/approve")
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<?> approveApplication(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> payload,
+            java.security.Principal principal,
+            jakarta.servlet.http.HttpServletRequest request) {
+        Map<String, String> body = new java.util.HashMap<>();
+        body.put("status", "APPROVED");
+        if (payload != null && payload.containsKey("remarks")) {
+            body.put("remarks", payload.get("remarks"));
+        }
+        return updateStatus(id, body, principal, request);
+    }
+
+    /**
+     * RESTful reject shortcut — delegates to the existing POST /{id}/status logic.
+     * PATCH /api/applications/{id}/reject
+     * Body: { "remarks": "reason" }  (required for rejection)
+     */
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/reject")
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<?> rejectApplication(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> payload,
+            java.security.Principal principal,
+            jakarta.servlet.http.HttpServletRequest request) {
+        Map<String, String> body = new java.util.HashMap<>();
+        body.put("status", "REJECTED");
+        body.put("remarks", payload != null ? payload.getOrDefault("remarks", "") : "");
+        return updateStatus(id, body, principal, request);
     }
 
     private com.ivtms.dto.ApplicationDTO convertToDTO(Application app) {
@@ -104,10 +159,13 @@ public class ApplicationController {
                 .fraudRiskScore(app.getFraudRiskScore())
                 .complianceStatus(app.getComplianceStatus())
                 .requestedDocs(app.getRequestedDocs())
+                .seatingCapacity(app.getSeatingCapacity())
+                .country(app.getCountry())
                 .build();
     }
 
     @GetMapping("/files/{fileName:.+}")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public ResponseEntity<org.springframework.core.io.Resource> getFile(
             @PathVariable String fileName, 
             java.security.Principal principal,
@@ -123,7 +181,7 @@ public class ApplicationController {
         
         com.ivtms.entity.User user = userRepository.findByEmailIgnoreCase(principal.getName()).orElse(null);
 
-        boolean isOwner = app.getUser().getEmail().equalsIgnoreCase(principal.getName());
+        boolean isOwner = app.getUser() != null && app.getUser().getEmail() != null && app.getUser().getEmail().equalsIgnoreCase(principal.getName());
         boolean isStaff = user != null && (user.getRole().contains("RTO") || user.getRole().contains("ADMIN"));
 
         if (!isOwner && !isStaff) {
@@ -137,6 +195,22 @@ public class ApplicationController {
             contentType = request.getServletContext().getMimeType(resource.getFile().getAbsolutePath());
         } catch (java.io.IOException ex) {
             // Fallback
+        }
+        if (contentType == null && fileName != null) {
+            String lowerName = fileName.toLowerCase();
+            if (lowerName.endsWith(".pdf")) {
+                contentType = "application/pdf";
+            } else if (lowerName.endsWith(".png")) {
+                contentType = "image/png";
+            } else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) {
+                contentType = "image/jpeg";
+            } else if (lowerName.endsWith(".gif")) {
+                contentType = "image/gif";
+            } else if (lowerName.endsWith(".svg")) {
+                contentType = "image/svg+xml";
+            } else if (lowerName.endsWith(".yaml") || lowerName.endsWith(".yml")) {
+                contentType = "text/yaml";
+            }
         }
         if (contentType == null) {
             contentType = "application/octet-stream";
@@ -185,6 +259,7 @@ public class ApplicationController {
             @RequestParam(value = "city", required = false) String city,
             @RequestParam(value = "state", required = false) String state,
             @RequestParam(value = "pincode", required = false) String pincode,
+            @RequestParam(value = "country", required = false) String country,
             java.security.Principal principal
     ) {
         try {
@@ -192,10 +267,12 @@ public class ApplicationController {
 
             // Mandatory field validation
             if (applicantName == null || applicantName.trim().isEmpty() ||
+                manufacturer == null || manufacturer.trim().isEmpty() ||
                 engineNumber == null || engineNumber.trim().isEmpty() ||
                 chassisNumber == null || chassisNumber.trim().isEmpty() ||
+                fuelType == null || fuelType.trim().isEmpty() ||
                 manufacturingYear == null) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Mandatory fields (Name, Engine, Chassis, Year) are missing."));
+                return ResponseEntity.badRequest().body(Map.of("error", "Mandatory fields (Name, Manufacturer, Engine, Chassis, Year, Fuel Type) are missing."));
             }
 
             // Basic validation for duplicates
@@ -273,6 +350,7 @@ public class ApplicationController {
                     .city(city)
                     .state(state)
                     .pincode(pincode)
+                    .country(country != null ? country.trim() : "India")
                     .vehicleType(vehicleType)
                     .vehicleCategory(vehicleCategory)
                     .vehicleModel(vehicleModel)
@@ -306,8 +384,95 @@ public class ApplicationController {
                     .build();
 
             app.setFraudRiskScore(riskEngineService.calculateRiskScore(app));
-            applicationRepository.save(app);
-            log.info("Application saved: appId={}", app.getAppId());
+            Application savedApp = applicationRepository.save(app);
+            log.info("Application saved: appId={}", savedApp.getAppId());
+
+            // Save Document Entities
+            if (idUrl != null && !idUrl.isEmpty()) {
+                com.ivtms.entity.Document d = new com.ivtms.entity.Document();
+                d.setOwner(user);
+                d.setApplicationId(savedApp.getId());
+                d.setDocumentType("AADHAAR_PROOF");
+                d.setDocumentNumber(aadhaarNumber != null ? aadhaarNumber.trim() : "N/A");
+                d.setProvider("UIDAI");
+                d.setUploadDate(java.time.LocalDateTime.now());
+                d.setUploadedAt(java.time.LocalDateTime.now());
+                d.setStatus("PENDING");
+                d.setFileUrl(idUrl);
+                d.setFileName(idUrl);
+                d.setFilePath("uploads/" + idUrl);
+                d.setFileSize(1048576L);
+                d.setActive(true);
+                documentRepository.save(d);
+            }
+            if (addrUrl != null && !addrUrl.isEmpty()) {
+                com.ivtms.entity.Document d = new com.ivtms.entity.Document();
+                d.setOwner(user);
+                d.setApplicationId(savedApp.getId());
+                d.setDocumentType("ADDRESS_PROOF");
+                d.setDocumentNumber("ADDR-PROOF");
+                d.setProvider("Govt");
+                d.setUploadDate(java.time.LocalDateTime.now());
+                d.setUploadedAt(java.time.LocalDateTime.now());
+                d.setStatus("PENDING");
+                d.setFileUrl(addrUrl);
+                d.setFileName(addrUrl);
+                d.setFilePath("uploads/" + addrUrl);
+                d.setFileSize(2097152L);
+                d.setActive(true);
+                documentRepository.save(d);
+            }
+            if (insUrl != null && !insUrl.isEmpty()) {
+                com.ivtms.entity.Document d = new com.ivtms.entity.Document();
+                d.setOwner(user);
+                d.setApplicationId(savedApp.getId());
+                d.setDocumentType("INSURANCE_CERTIFICATE");
+                d.setDocumentNumber("INS-PROOF");
+                d.setProvider("Insurance Co");
+                d.setUploadDate(java.time.LocalDateTime.now());
+                d.setUploadedAt(java.time.LocalDateTime.now());
+                d.setStatus("PENDING");
+                d.setFileUrl(insUrl);
+                d.setFileName(insUrl);
+                d.setFilePath("uploads/" + insUrl);
+                d.setFileSize(1572864L);
+                d.setActive(true);
+                documentRepository.save(d);
+            }
+            if (pucUrl != null && !pucUrl.isEmpty()) {
+                com.ivtms.entity.Document d = new com.ivtms.entity.Document();
+                d.setOwner(user);
+                d.setApplicationId(savedApp.getId());
+                d.setDocumentType("PUC_CERTIFICATE");
+                d.setDocumentNumber("PUC-PROOF");
+                d.setProvider("RTO Center");
+                d.setUploadDate(java.time.LocalDateTime.now());
+                d.setUploadedAt(java.time.LocalDateTime.now());
+                d.setStatus("PENDING");
+                d.setFileUrl(pucUrl);
+                d.setFileName(pucUrl);
+                d.setFilePath("uploads/" + pucUrl);
+                d.setFileSize(512000L);
+                d.setActive(true);
+                documentRepository.save(d);
+            }
+            if (invUrl != null && !invUrl.isEmpty()) {
+                com.ivtms.entity.Document d = new com.ivtms.entity.Document();
+                d.setOwner(user);
+                d.setApplicationId(savedApp.getId());
+                d.setDocumentType("SALE_INVOICE");
+                d.setDocumentNumber("INV-PROOF");
+                d.setProvider(manufacturer != null ? manufacturer.trim() : "Manufacturer");
+                d.setUploadDate(java.time.LocalDateTime.now());
+                d.setUploadedAt(java.time.LocalDateTime.now());
+                d.setStatus("PENDING");
+                d.setFileUrl(invUrl);
+                d.setFileName(invUrl);
+                d.setFilePath("uploads/" + invUrl);
+                d.setFileSize(3145728L);
+                d.setActive(true);
+                documentRepository.save(d);
+            }
 
             // Broadcast to all connected RTO officers via SSE
             try {
@@ -338,6 +503,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/update")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> updateApplication(
             @PathVariable Long id,
             @RequestParam(value = "applicantName", required = false) String applicantName,
@@ -384,7 +550,15 @@ public class ApplicationController {
     }
 
 
+    @PostMapping("/{id}/review")
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<?> reviewApplication(@PathVariable Long id, @RequestBody Map<String, String> payload,
+                                        java.security.Principal principal, jakarta.servlet.http.HttpServletRequest request) {
+        return updateStatus(id, payload, principal, request);
+    }
+
     @PostMapping("/{id}/status")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> updateStatus(@PathVariable Long id, @RequestBody Map<String, String> payload, 
                                         java.security.Principal principal, jakarta.servlet.http.HttpServletRequest request) {
         String status = payload.get("status");
@@ -441,27 +615,79 @@ public class ApplicationController {
                 }
             }
             
-            // Create Vehicle
-            com.ivtms.entity.Vehicle vehicle = com.ivtms.entity.Vehicle.builder()
-                    .registrationNumber(regNo)
-                    .manufacturer(app.getManufacturer())
-                    .model(app.getVehicleModel())
-                    .manufacturingYear(app.getManufacturingYear() != null && !app.getManufacturingYear().isEmpty() ? Integer.parseInt(app.getManufacturingYear()) : null)
-                    .engineNumber(app.getEngineNumber())
-                    .chassisNumber(app.getChassisNumber())
-                    .fuelType(app.getFuelType())
-                    .owner(app.getUser())
-                    .build();
-            vehicleRepository.save(vehicle);
+            // Note: Required database columns like fuel_type must always be set before insert/update,
+            // especially in critical flows like approval actions, to avoid DataIntegrityViolationException.
+            com.ivtms.entity.Vehicle vehicle = app.getVehicle();
+            if (vehicle == null) {
+                vehicle = new com.ivtms.entity.Vehicle();
+            }
+            vehicle.setRegistrationNumber(regNo);
+            vehicle.setManufacturer(app.getManufacturer() != null && !app.getManufacturer().trim().isEmpty() ? app.getManufacturer().trim() : "NOT_SPECIFIED");
+            vehicle.setModel(app.getVehicleModel() != null && !app.getVehicleModel().trim().isEmpty() ? app.getVehicleModel().trim() : "NOT_SPECIFIED");
+            vehicle.setManufacturingYear(app.getManufacturingYear() != null && !app.getManufacturingYear().trim().isEmpty() ? Integer.parseInt(app.getManufacturingYear().trim()) : 2024);
+            vehicle.setEngineNumber(app.getEngineNumber() != null && !app.getEngineNumber().trim().isEmpty() ? app.getEngineNumber().trim().toUpperCase() : "NOT_SPECIFIED");
+            vehicle.setChassisNumber(app.getChassisNumber() != null && !app.getChassisNumber().trim().isEmpty() ? app.getChassisNumber().trim().toUpperCase() : "NOT_SPECIFIED");
+            vehicle.setFuelType(app.getFuelType() != null && !app.getFuelType().trim().isEmpty() ? app.getFuelType().trim() : "NOT_SPECIFIED");
+            vehicle.setStatus(app.getComplianceStatus() != null ? app.getComplianceStatus() : "COMPLIANT");
+            vehicle.setOwner(app.getUser());
             
-            notificationService.sendNotification(app.getUser(), "Registration Approved", 
-                "Congratulations! Your vehicle registration (" + app.getAppId() + ") has been approved. Your new registration number is " + regNo);
+            // Set additional required specifications to avoid null pointer/data integrity issues
+            vehicle.setVehicleCategory(app.getVehicleCategory() != null && !app.getVehicleCategory().trim().isEmpty() ? app.getVehicleCategory().trim() : "NOT_SPECIFIED");
+            vehicle.setColor(app.getVehicleColor() != null && !app.getVehicleColor().trim().isEmpty() ? app.getVehicleColor().trim() : "NOT_SPECIFIED");
+            vehicle.setSeatingCapacity(app.getSeatingCapacity() != null ? app.getSeatingCapacity() : 5);
+            vehicle.setVehicleType(app.getVehicleType() != null && !app.getVehicleType().trim().isEmpty() ? app.getVehicleType().trim() : "NOT_SPECIFIED");
+            vehicle.setOperationalStatus("ACTIVE");
+            vehicle.setAssignedDepot(app.getRtoOffice() != null && !app.getRtoOffice().trim().isEmpty() ? app.getRtoOffice().trim() : "Pune RTO");
+
+            com.ivtms.entity.Vehicle savedVehicle = vehicleRepository.save(vehicle);
+            app.setVehicle(savedVehicle);
+            
+            if (app.getType() != null && app.getType().toUpperCase().contains("PERMIT")) {
+                notificationService.createNotification(
+                    app.getUser().getId(),
+                    "Permit Application Approved",
+                    "Your permit application " + app.getAppId() + " has been approved.",
+                    com.ivtms.entity.NotificationType.SUCCESS,
+                    app.getId(),
+                    "APPLICATION"
+                );
+            } else {
+                notificationService.createNotification(
+                    app.getUser().getId(),
+                    "Application Approved",
+                    "Congratulations! Your application " + app.getAppId() + " has been APPROVED. Your RC Number is " + regNo + ". You can download your registration certificate now.",
+                    com.ivtms.entity.NotificationType.SUCCESS,
+                    app.getId(),
+                    "APPLICATION"
+                );
+            }
         } else if ("REJECTED".equals(status)) {
-            notificationService.sendNotification(app.getUser(), "Registration Rejected", 
-                "Your vehicle registration (" + app.getAppId() + ") was rejected. Reason: " + app.getRemarks());
+            app.setRejectionReason(remarks);
+            app.setRejectedByOfficer(principal != null ? principal.getName() : "Officer");
+            app.setRejectedAt(java.time.LocalDateTime.now());
+            if (app.getType() != null && app.getType().toUpperCase().contains("PERMIT")) {
+                notificationService.createNotification(
+                    app.getUser().getId(),
+                    "Permit Application Rejected",
+                    "Your permit application " + app.getAppId() + " has been rejected. Reason: " + remarks,
+                    com.ivtms.entity.NotificationType.ALERT,
+                    app.getId(),
+                    "APPLICATION"
+                );
+            } else {
+                notificationService.createNotification(
+                    app.getUser().getId(),
+                    "Application Rejected",
+                    "Your application " + app.getAppId() + " has been REJECTED. Reason: " + remarks + ". You can reapply by clicking the Reapply button in your Applications section.",
+                    com.ivtms.entity.NotificationType.ALERT,
+                    app.getId(),
+                    "APPLICATION"
+                );
+            }
         } else if ("ACTION_REQUIRED".equals(status)) {
-            notificationService.sendNotification(app.getUser(), "Clarification Required", 
-                "Additional information or clarification is required for your application (" + app.getAppId() + "). Please check the remarks: " + app.getRemarks());
+            notificationService.sendNotification(app.getUser(), 
+                "Additional information or clarification is required for your application (" + app.getAppId() + "). Please check the remarks: " + app.getRemarks(),
+                "CLARIFICATION_REQUIRED");
         }
 
         applicationRepository.save(app);

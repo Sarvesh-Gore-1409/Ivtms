@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inspector Profile | IVTMS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --primary-blue: #1e40af;
+            --primary-accent: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.45);
+            --bg-body: #f8fafc;
+            --bg-sidebar: #0f172a;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --sidebar-text: #94a3b8;
+            --sidebar-hover: #1e293b;
+            --sidebar-active: #3b82f6;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --glass-border: rgba(148, 163, 184, 0.25);
+            --success-color: #10b981;
+            --success-bg: #d1fae5;
+            --warning-color: #f59e0b;
+            --warning-bg: #fef3c7;
+            --danger-color: #ef4444;
+            --danger-bg: #fee2e2;
+            --info-color: #3b82f6;
+            --info-bg: #dbeafe;
+            --shadow-soft: 0 4px 24px rgba(15, 23, 42, 0.08);
+            --shadow-glow: 0 0 40px rgba(59, 130, 246, 0.12);
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #020617;
+            --bg-sidebar: #0f172a;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card-bg: #1e293b;
+            --border-color: #334155;
+            --glass-border: rgba(148, 163, 184, 0.12);
+            --success-bg: rgba(16, 185, 129, 0.15);
+            --warning-bg: rgba(245, 158, 11, 0.15);
+            --danger-bg: rgba(239, 68, 68, 0.15);
+            --info-bg: rgba(59, 130, 246, 0.18);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            margin: 0;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px; background: var(--bg-sidebar); color: white;
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; bottom: 0; left: 0; z-index: 100;
+        }
+
+        .sidebar-header { padding: 1.5rem; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+        .logo-icon {
+            width: 36px; height: 36px; background: var(--primary-accent);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; color: white;
+        }
+
+        .sidebar-brand-name { font-weight: 800; font-size: 1.15rem; margin: 0; }
+        .sidebar-brand-sub { font-size: 0.65rem; color: var(--sidebar-text); font-weight: 600; text-transform: uppercase; }
+
+        .sidebar-menu { flex: 1; padding: 1.5rem 1rem; }
+        .nav-label { font-size: 0.7rem; font-weight: 700; color: var(--sidebar-text); text-transform: uppercase; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; }
+        .nav-item { margin-bottom: 4px; }
+        .nav-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px; border-radius: 10px;
+            color: var(--sidebar-text); text-decoration: none;
+            font-size: 0.85rem; font-weight: 600;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .nav-link:hover { background: var(--sidebar-hover); color: white; }
+        .nav-link.active { background: var(--sidebar-active); color: white; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25); }
+
+        .sidebar-footer { padding: 1.25rem 1.5rem; border-top: 1px solid rgba(255,255,255,0.05); }
+        .node-status-card { background: rgba(255,255,255,0.03); padding: 10px; border-radius: 10px; }
+        .status-indicator { display: flex; align-items: center; gap: 8px; font-size: 0.7rem; font-weight: 700; color: var(--success-color); margin-bottom: 4px; }
+
+        /* Main */
+        .main-wrapper { margin-left: 280px; flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+        /* Topbar */
+        .topbar {
+            height: 70px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; position: sticky; top: 0; z-index: 90;
+        }
+
+        .header-title h1 { font-size: 1.25rem; font-weight: 800; margin: 0; }
+        .header-sub { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+        .telemetry-status { display: flex; align-items: center; gap: 1.5rem; }
+        .clock-wrap { text-align: right; border-right: 1px solid var(--border-color); padding-right: 1.5rem; }
+        .clock-time { font-family: 'JetBrains Mono'; font-weight: 700; font-size: 0.9rem; }
+        .clock-label { font-size: 0.6rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+
+        .topbar-actions { display: flex; align-items: center; gap: 10px; }
+        .icon-btn {
+            width: 40px; height: 40px; border-radius: 10px;
+            background: var(--bg-body); border: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; color: var(--text-main); cursor: pointer; transition: all 0.2s;
+        }
+        .icon-btn:hover { background: var(--border-color); border-color: var(--primary-accent); }
+
+        .user-profile { display: flex; align-items: center; gap: 10px; border-left: 1px solid var(--border-color); padding-left: 1.5rem; }
+        .avatar { width: 36px; height: 36px; border-radius: 10px; background: var(--primary-accent); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.95rem; }
+
+        /* Content */
+        .content-area { padding: 2rem; flex: 1; }
+
+        /* Dropdowns */
+        .notif-dropdown, .profile-dropdown {
+            display: none; position: absolute; right: 0; top: 100%; margin-top: 0.5rem;
+            width: 320px; background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 1rem; box-shadow: var(--shadow-glow); z-index: 1000;
+            animation: dropdownFadeIn 0.2s ease-out;
+        }
+        .profile-dropdown { width: 260px; }
+        .notif-dropdown.show, .profile-dropdown.show { display: block; }
+
+        @keyframes dropdownFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .notif-item { padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; cursor: pointer; transition: all 0.2s; }
+        .notif-item:hover { background: var(--border-color); }
+        .notif-item.warning { border-left: 3px solid var(--warning-color); }
+        .notif-item.danger { border-left: 3px solid var(--danger-color); }
+        .notif-item.success { border-left: 3px solid var(--success-color); }
+        .notif-item.info { border-left: 3px solid var(--info-color); }
+        .notif-title { font-weight: 600; font-size: 0.85rem; color: var(--text-main); }
+        .notif-message { font-size: 0.75rem; color: var(--text-muted); margin: 2px 0; }
+        .notif-time { font-size: 0.65rem; color: var(--text-muted); text-align: right; }
+        .notif-empty { text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 1rem 0; }
+
+        /* Profile card */
+        .glass-panel {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 24px; padding: 2rem; box-shadow: var(--shadow-soft); margin-bottom: 1.5rem;
+        }
+
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .panel-title { font-size: 1.1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; margin: 0; }
+
+        /* Profile Hero */
+        .profile-hero {
+            display: flex; align-items: center; gap: 2rem;
+            padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); margin-bottom: 1.5rem;
+        }
+        .profile-avatar-lg {
+            width: 90px; height: 90px; border-radius: 20px;
+            background: linear-gradient(135deg, var(--primary-accent), #60a5fa);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.2rem; font-weight: 800; color: white;
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+            flex-shrink: 0;
+        }
+        .profile-hero-info { flex: 1; }
+        .profile-hero-name { font-size: 1.5rem; font-weight: 800; margin: 0; }
+        .profile-hero-role { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+
+        .cert-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--info-bg); color: var(--info-color);
+            padding: 5px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 700;
+            margin-top: 10px;
+        }
+
+        /* Info rows */
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+        .info-row {
+            display: flex; flex-direction: column; gap: 4px;
+            background: var(--bg-body); border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 1rem 1.25rem;
+        }
+        .info-row-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+        .info-row-value { font-size: 0.9rem; font-weight: 600; color: var(--text-main); }
+
+        /* Stats row */
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+        .stat-card {
+            background: var(--bg-body); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 1.25rem 1.5rem; text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+        .stat-card-number { font-family: 'JetBrains Mono'; font-size: 2rem; font-weight: 800; color: var(--primary-accent); }
+        .stat-card-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; }
+    </style>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || localStorage.getItem('rto-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</head>
+<body data-theme="dark">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-icon"><i class="bi bi-shield-lock"></i></div>
+            <div>
+                <h5 class="sidebar-brand-name">IVTMS</h5>
+                <div class="sidebar-brand-sub">Inspector Console</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-menu">
+            <div class="nav-label">Main Console</div>
+            <div class="nav-item">
+                <a th:href="@{/inspector/dashboard}" class="nav-link">
+                    <i class="bi bi-activity"></i> Live Test / Dashboard
+                </a>
+            </div>
+            <div class="nav-item">
+                <a th:href="@{/inspector/tests}" class="nav-link">
+                    <i class="bi bi-clock-history"></i> Test History
+                </a>
+            </div>
+            <div class="nav-item">
+                <a th:href="@{/inspector/certificates}" class="nav-link">
+                    <i class="bi bi-file-earmark-check"></i> Certificates
+                </a>
+            </div>
+
+            <div class="nav-label" style="margin-top: 1.5rem;">System</div>
+            <div class="nav-item">
+                <a th:href="@{/inspector/infrastructure}" class="nav-link">
+                    <i class="bi bi-hdd-network"></i> Infrastructure
+                </a>
+            </div>
+            <div class="nav-item">
+                <a th:href="@{/inspector/profile}" class="nav-link active">
+                    <i class="bi bi-person-badge"></i> My Profile
+                </a>
+            </div>
+            <div class="nav-item">
+                <form th:action="@{/logout}" method="POST" style="display:inline;" class="w-100">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="nav-link text-danger w-100" style="border: none; background: none; text-align: left; padding: 12px 16px;">
+                        <i class="bi bi-box-arrow-right"></i> Sign Out
+                    </button>
+                </form>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="node-status-card">
+                <div class="status-indicator">
+                    <div class="dot-pulse"></div>
+                    <span>NODE STATUS: SYNCED</span>
+                </div>
+                <div style="font-size: 0.65rem; color: var(--sidebar-text); font-family: 'JetBrains Mono';">
+                    Last Sync: <span th:text="${#temporals.format(#temporals.createNow(), 'HH:mm:ss')} + ' IST'">IST</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <!-- Topbar -->
+        <header class="topbar">
+            <div class="header-title">
+                <h1>Inspector Profile</h1>
+                <div class="header-sub">PUC Authorized Center: <span class="text-primary fw-bold" th:text="${inspectorCenterId ?: 'MH-12-0045'}">MH-12-0045</span></div>
+            </div>
+
+            <div class="telemetry-status">
+                <div class="clock-wrap">
+                    <div class="clock-time" id="realTimeClock">00:00:00 IST</div>
+                    <div class="clock-label">Real-time Telemetry</div>
+                </div>
+
+                <div class="topbar-actions">
+                    <button class="icon-btn" id="theme-toggle">
+                        <i class="bi bi-moon-stars"></i>
+                    </button>
+
+                    <div class="position-relative">
+                        <button class="icon-btn position-relative" type="button" id="notificationBtn" style="outline: none;">
+                            <i class="bi bi-bell"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notification-badge" style="font-size: 0.6rem; display: none;">0</span>
+                        </button>
+                        <div id="notifDropdown" class="notif-dropdown">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                                <span style="font-size: 0.85rem; font-weight: bold;">Notifications</span>
+                                <button class="btn btn-link btn-xs p-0 text-decoration-none" onclick="markAllNotificationsAsRead(event)" style="font-size: 0.75rem; color: var(--primary-accent);">Mark all as read</button>
+                            </div>
+                            <div id="notifList"><div class="notif-empty">No new notifications</div></div>
+                        </div>
+                    </div>
+
+                    <div class="position-relative">
+                        <div class="user-profile" id="profileDropdownBtn" style="cursor: pointer;">
+                            <div class="avatar" th:text="${user != null ? #strings.substring(user.fullName,0,1) : 'I'}">I</div>
+                            <div style="text-align: left; padding-right: 10px;">
+                                <div style="font-size: 0.8rem; font-weight: 700; line-height: 1;" th:text="${user != null ? user.fullName : 'PUC Inspector'}">PUC Inspector</div>
+                                <div style="font-size: 0.6rem; color: var(--text-muted); font-weight: 600;">Level 2 Certifier <i class="bi bi-chevron-down ms-1"></i></div>
+                            </div>
+                        </div>
+                        <div id="profileDropdown" class="profile-dropdown">
+                            <div class="border-bottom pb-2 mb-2">
+                                <div class="fw-bold" th:text="${user != null ? user.fullName : 'PUC Inspector'}">PUC Inspector</div>
+                                <div class="text-muted small" style="font-size: 0.7rem;">Level 2 Certifier</div>
+                                <div class="text-muted smaller" style="font-size: 0.7rem;">Center: <span class="fw-bold text-primary" th:text="${inspectorCenterId ?: 'MH-12-0045'}">MH-12-0045</span></div>
+                            </div>
+                            <ul class="list-unstyled mb-0" style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px;">
+                                <li><a th:href="@{/inspector/profile}" style="color: var(--text-main); text-decoration: none; display: flex; align-items: center; gap: 8px;"><i class="bi bi-person-fill"></i> My Profile</a></li>
+                                <li><a href="javascript:void(0)" onclick="Swal.fire('Change Password', 'Please contact your administrator to change your credentials.', 'info')" style="color: var(--text-main); text-decoration: none; display: flex; align-items: center; gap: 8px;"><i class="bi bi-key-fill"></i> Change Password</a></li>
+                                <li class="border-top pt-2">
+                                    <form th:action="@{/logout}" method="POST" class="w-100" style="display:inline;">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                        <button type="submit" style="color: var(--danger-color); background: none; border: none; font-weight: bold; display: flex; align-items: center; gap: 8px; padding: 0;">
+                                            <i class="bi bi-box-arrow-right"></i> Logout
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="content-area">
+
+            <!-- Profile Hero Card -->
+            <div class="glass-panel">
+                <div class="profile-hero">
+                    <div class="profile-avatar-lg" th:text="${user != null ? #strings.substring(user.fullName,0,1) : 'I'}">I</div>
+                    <div class="profile-hero-info">
+                        <h2 class="profile-hero-name" th:text="${user != null ? user.fullName : 'PUC Inspector'}">PUC Inspector</h2>
+                        <div class="profile-hero-role">PUC Emission Inspector — Government of Maharashtra</div>
+                        <div class="cert-badge">
+                            <i class="bi bi-patch-check-fill"></i>
+                            <span th:text="${certificationLevel}">Level 2 Certifier</span>
+                        </div>
+                    </div>
+                    <div>
+                        <a th:href="@{/inspector/tests}" class="btn btn-outline-primary btn-sm rounded-3">
+                            <i class="bi bi-clock-history me-1"></i> View Test History
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Personal Info Grid -->
+                <div class="info-grid">
+                    <div class="info-row">
+                        <div class="info-row-label">Full Name</div>
+                        <div class="info-row-value" th:text="${user != null ? user.fullName : '—'}">—</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-row-label">Email Address</div>
+                        <div class="info-row-value" th:text="${user != null ? user.email : '—'}">—</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-row-label">Role</div>
+                        <div class="info-row-value" th:text="${user != null ? user.role : '—'}">—</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-row-label">Assigned Center</div>
+                        <div class="info-row-value text-primary fw-bold" th:text="${inspectorCenterId ?: 'MH-12-0045'}">MH-12-0045</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-row-label">Certification Level</div>
+                        <div class="info-row-value" th:text="${certificationLevel}">Level 2 Certifier</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-row-label">Phone</div>
+                        <div class="info-row-value" th:text="${user != null and user.phone != null ? user.phone : 'Not on record'}">Not on record</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Stats -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <h2 class="panel-title"><i class="bi bi-bar-chart-line text-primary"></i> Performance Overview</h2>
+                    <a th:href="@{/inspector/tests}" class="btn btn-sm btn-outline-secondary rounded-3">View All Tests</a>
+                </div>
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-card-number" th:text="${totalTests}">0</div>
+                        <div class="stat-card-label">Total Tests Conducted</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-number" th:text="${passRate}">100%</div>
+                        <div class="stat-card-label">Vehicle Pass Rate</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-number" th:text="${certificationLevel}">L2</div>
+                        <div class="stat-card-label">Certifier Level</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Actions -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <h2 class="panel-title"><i class="bi bi-gear text-muted"></i> Account Actions</h2>
+                </div>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a th:href="@{/inspector/tests}" class="btn btn-primary rounded-3 px-4">
+                        <i class="bi bi-clock-history me-2"></i>Test History
+                    </a>
+                    <a th:href="@{/inspector/certificates}" class="btn btn-outline-primary rounded-3 px-4">
+                        <i class="bi bi-file-earmark-check me-2"></i>Certificates
+                    </a>
+                    <button class="btn btn-outline-secondary rounded-3 px-4"
+                            onclick="Swal.fire('Change Password', 'Please contact your administrator to change your credentials.', 'info')">
+                        <i class="bi bi-key-fill me-2"></i>Change Password
+                    </button>
+                    <form th:action="@{/logout}" method="POST" style="display:inline;">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <button type="submit" class="btn btn-outline-danger rounded-3 px-4">
+                            <i class="bi bi-box-arrow-right me-2"></i>Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Theme
+        const themeToggle = document.getElementById('theme-toggle');
+        const root = document.documentElement;
+        const body = document.body;
+
+        function updateThemeIcon(theme) {
+            if (themeToggle) {
+                themeToggle.innerHTML = theme === 'dark'
+                    ? '<i class="bi bi-sun"></i>'
+                    : '<i class="bi bi-moon-stars"></i>';
+            }
+        }
+
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const current = body.getAttribute('data-theme') || 'dark';
+                const next = current === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-theme', next);
+                body.setAttribute('data-theme', next);
+                localStorage.setItem('theme', next);
+                localStorage.setItem('rto-theme', next);
+                updateThemeIcon(next);
+            });
+        }
+
+        const savedTheme = localStorage.getItem('theme') || localStorage.getItem('rto-theme') || 'dark';
+        root.setAttribute('data-theme', savedTheme);
+        body.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            const el = document.getElementById('realTimeClock');
+            if (el) el.textContent = h + ':' + m + ':' + s + ' IST';
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Profile dropdown
+        const profileDropdownBtn = document.getElementById('profileDropdownBtn');
+        const profileDropdown = document.getElementById('profileDropdown');
+        if (profileDropdownBtn && profileDropdown) {
+            profileDropdownBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                profileDropdown.classList.toggle('show');
+                const nd = document.getElementById('notifDropdown');
+                if (nd) nd.classList.remove('show');
+            });
+            document.addEventListener('click', (e) => {
+                if (!profileDropdown.contains(e.target) && !profileDropdownBtn.contains(e.target)) {
+                    profileDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // Notifications
+        const notificationBtn = document.getElementById('notificationBtn');
+        const notifDropdown = document.getElementById('notifDropdown');
+        const badge = document.getElementById('notification-badge');
+
+        if (notificationBtn && notifDropdown) {
+            notificationBtn.addEventListener('click', async function(e) {
+                e.stopPropagation();
+                notifDropdown.classList.toggle('show');
+                if (profileDropdown) profileDropdown.classList.remove('show');
+                if (notifDropdown.classList.contains('show')) await fetchAndRenderNotifications();
+            });
+            document.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== notificationBtn && !notificationBtn.contains(e.target)) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        async function fetchAndRenderNotifications() {
+            try {
+                const res = await fetch('/notifications/unread');
+                const notifications = await res.json();
+                renderNotifications(notifications);
+                updateBadgeCount(notifications.length);
+            } catch (e) { console.error('Failed to fetch notifications', e); }
+        }
+
+        function renderNotifications(notifications) {
+            const list = document.getElementById('notifList');
+            if (!list) return;
+            if (notifications.length === 0) {
+                list.innerHTML = '<div class="notif-empty">No new notifications</div>';
+                return;
+            }
+            list.innerHTML = notifications.map(n => {
+                const typeClass = (n.notificationType || 'info').toLowerCase();
+                const dateStr = n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+                return `<div class="notif-item ${typeClass}" onclick="markRead(${n.id}, event)">
+                    <div class="notif-title">${n.title || 'Notification'}</div>
+                    <div class="notif-message">${n.message || ''}</div>
+                    <div class="notif-time">${dateStr}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function updateBadgeCount(count) {
+            if (badge) {
+                badge.textContent = count;
+                badge.style.display = count > 0 ? 'block' : 'none';
+            }
+        }
+
+        window.markRead = async function(id, event) {
+            if (event) event.stopPropagation();
+            try {
+                await fetch('/notifications/' + id + '/read', { method: 'POST' });
+                await fetchAndRenderNotifications();
+            } catch (e) { console.error(e); }
+        };
+
+        window.markAllNotificationsAsRead = async function(event) {
+            if (event) { event.stopPropagation(); event.preventDefault(); }
+            try {
+                await fetch('/api/notifications/read-all', { method: 'POST' });
+                updateBadgeCount(0);
+                const list = document.getElementById('notifList');
+                if (list) list.innerHTML = '<div class="notif-empty">No new notifications</div>';
+            } catch (e) { console.error(e); }
+        };
+
+        if (notificationBtn) fetchAndRenderNotifications();
+    </script>
+</body>
+</html>

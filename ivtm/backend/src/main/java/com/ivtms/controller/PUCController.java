@@ -97,6 +97,17 @@ public class PUCController {
         return ResponseEntity.ok(pucService.getCitizenFleetPucStatus(principal.getName()));
     }
 
+    @PostMapping("/override/{pucId}")
+    public ResponseEntity<PUCCertificate> overridePUCStatus(
+            @PathVariable Long pucId,
+            @RequestBody java.util.Map<String, String> payload,
+            java.security.Principal principal) {
+        String newStatus = payload.get("status");
+        String result = payload.get("result");
+        String officerEmail = principal != null ? principal.getName() : "rto@ivtms.gov.in";
+        return ResponseEntity.ok(pucService.overridePUCStatus(pucId, newStatus, result, officerEmail));
+    }
+
     private void requireRole(java.security.Principal principal, String role) {
         if (principal == null || !hasRole(principal, role)) {
             throw new org.springframework.security.access.AccessDeniedException("Insufficient privileges");

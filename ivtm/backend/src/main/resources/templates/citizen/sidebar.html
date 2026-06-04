@@ -1,0 +1,71 @@
+<!-- Citizen Sidebar Fragment -->
+<aside class="sidebar" th:fragment="sidebar">
+    <div class="sidebar-header">
+        <div class="logo-icon"><i class="bi bi-shield-check"></i></div>
+        <div>
+            <h5 class="sidebar-brand-name">IVTMS</h5>
+            <div class="sidebar-brand-sub">Citizen Console</div>
+        </div>
+    </div>
+    <nav class="citizen-sidebar">
+        <a th:href="@{/citizen/overview}"
+           th:classappend="${activeMenu=='overview'} ? ' active' : ''">
+            <i class="bi bi-grid"></i>
+            <span>Overview</span>
+        </a>
+        <a th:href="@{/citizen/my-vehicles}"
+           th:classappend="${activeMenu=='my-vehicles'} ? ' active' : ''">
+            <i class="bi bi-car-front"></i>
+            <span>My Vehicles</span>
+        </a>
+        <a th:href="@{/citizen/documents}"
+           th:classappend="${activeMenu=='documents'} ? ' active' : ''">
+            <i class="bi bi-file-earmark"></i>
+            <span>Documents</span>
+        </a>
+        <a th:href="@{/citizen/pay-taxes}"
+           th:classappend="${activeMenu=='pay-taxes'} ? ' active' : ''">
+            <i class="bi bi-credit-card"></i>
+            <span>Pay Taxes</span>
+        </a>
+        <a th:href="@{/citizen/apply-permit}"
+           th:classappend="${activeMenu=='apply-permit'} ? ' active' : ''">
+            <i class="bi bi-patch-check"></i>
+            <span>Apply Permit</span>
+        </a>
+        <a th:href="@{/citizen/applications}"
+           th:classappend="${activeMenu=='applications'} ? ' active' : ''">
+            <i class="bi bi-file-text"></i>
+            <span>Applications</span>
+        </a>
+
+        <div class="sidebar-section-label">SERVICES</div>
+
+        <a th:href="@{/citizen/register-vehicle}"
+           th:classappend="${activeMenu=='register-vehicle'} ? ' active' : ''">
+            <i class="bi bi-plus-square"></i>
+            <span>Register Vehicle</span>
+        </a>
+        <a th:href="@{/citizen/insurance}"
+           th:classappend="${activeMenu=='insurance'} ? ' active' : ''">
+            <i class="bi bi-shield-check"></i>
+            <span>Insurance</span>
+        </a>
+        <a th:href="@{/citizen/puc-status}"
+           th:classappend="${activeMenu=='puc-status'} ? ' active' : ''">
+            <i class="bi bi-wind"></i>
+            <span>PUC Status</span>
+        </a>
+
+        <!-- Logout using POST form - never use GET anchor for logout -->
+        <form th:action="@{/logout}" method="POST" class="logout-form">
+            <input type="hidden"
+                   th:name="${_csrf.parameterName}"
+                   th:value="${_csrf.token}"/>
+            <button type="submit" class="logout-btn">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Logout</span>
+            </button>
+        </form>
+    </nav>
+</aside>

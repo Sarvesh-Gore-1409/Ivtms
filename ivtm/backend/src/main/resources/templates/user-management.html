@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('User Management Hub')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:if="${user != null and (user.role == 'ADMIN' or user.role == 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: admin_sidebar('users')}"></div>
+    <div th:if="${user == null or (user.role != 'ADMIN' and user.role != 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: sidebar('users')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-people me-2 text-primary"></i>User Management Hub</h1>
+                    <p class="text-muted mb-0 small">Provision, manage, deactivate, or upgrade roles and departments for citizens and officials.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/user-management/new" class="btn btn-primary btn-sm rounded-pill px-3">
+                        <i class="bi bi-person-plus-fill me-1"></i> Create New User
+                    </a>
+                    <a href="/dashboard/rto" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Metrics Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="stats-card p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="stats-label text-muted small uppercase d-block mb-1">Total Users</span>
+                                <h3 class="stats-value fw-bold mb-0 text-white" th:text="${totalCount}">0</h3>
+                            </div>
+                            <div class="stats-icon bg-primary bg-opacity-20 text-primary p-3 rounded-circle" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-people-fill fs-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="stats-card p-3 rounded-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="stats-label text-muted small uppercase d-block mb-1">Active Accounts</span>
+                                <h3 class="stats-value fw-bold mb-0 text-success" th:text="${activeCount}">0</h3>
+                            </div>
+                            <div class="stats-icon bg-success bg-opacity-20 text-success p-3 rounded-circle" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-person-check-fill fs-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Temporary Password Reset Info -->
+            <div th:if="${tempPassword != null}" class="alert alert-warning alert-dismissible fade show rounded-4 p-3 mb-4 border border-warning" role="alert" style="background: rgba(245, 158, 11, 0.15);">
+                <h5 class="alert-heading fw-bold text-warning"><i class="bi bi-key-fill me-2"></i>Temporary Password Generated!</h5>
+                <p class="mb-2 text-white">The password for <strong class="text-info" th:text="${resetEmail}">user@example.com</strong> has been reset. Please copy the temporary password below:</p>
+                <div class="p-3 bg-dark rounded border border-warning text-center font-monospace fs-4 text-warning fw-bold" style="letter-spacing: 2px;" th:text="${tempPassword}">TEMP1234</div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <!-- Flash Success Message -->
+            <div th:if="${successMessage != null and tempPassword == null}" class="alert alert-success alert-dismissible fade show rounded-4 p-3 mb-4" role="alert">
+                <span th:text="${successMessage}">Action completed successfully.</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header flex-column align-items-stretch gap-3">
+                    <div class="d-flex justify-content-between align-items-center w-100">
+                        <h2 class="panel-title">System User Accounts Ledger</h2>
+                        <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="location.reload()">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh Accounts
+                        </button>
+                    </div>
+                    
+                    <!-- Search & Filter Form -->
+                    <form action="/user-management" method="GET" class="row g-2 align-items-center w-100 border-top pt-3 border-secondary">
+                        <div class="col-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+                                <input type="text" name="search" th:value="${search}" class="form-control bg-dark border-secondary text-white" placeholder="Search name or email...">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <select name="role" class="form-select bg-dark border-secondary text-white" onchange="this.form.submit()">
+                                <option value="">-- All Roles --</option>
+                                <option th:each="r : ${roleOptions}" th:value="${r}" th:text="${r}" th:selected="${r == role}">Role</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select name="status" class="form-select bg-dark border-secondary text-white" onchange="this.form.submit()">
+                                <option value="">-- All Statuses --</option>
+                                <option th:each="st : ${statusOptions}" th:value="${st}" th:text="${st}" th:selected="${st == status}">Status</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3">
+                                <i class="bi bi-filter"></i> Apply Filters
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="table-responsive mt-3">
+                    <table class="table" id="users-table">
+                        <thead>
+                            <tr>
+                                <th>Full Name</th>
+                                <th>Username / Email</th>
+                                <th>Role</th>
+                                <th>Department</th>
+                                <th>Contact</th>
+                                <th>Last Login</th>
+                                <th>Account Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody">
+                            <tr th:each="u : ${users}" class="user-row">
+                                <td class="fw-bold" th:text="${u.fullName}">John Doe</td>
+                                <td class="font-monospace text-info" th:text="${u.email}">john.doe@example.com</td>
+                                <td>
+                                    <!-- Role badges styling -->
+                                    <span class="badge px-3 py-2 rounded" 
+                                          th:style="${u.role == 'ADMIN' or u.role == 'SUPER_ADMIN' ? 'background-color: #1e3a8a !important; color: #fff !important;' : 
+                                                     (u.role == 'RTO' or u.role == 'RTO_OFFICER' ? 'background-color: #3b82f6 !important; color: #fff !important;' : 
+                                                     (u.role == 'CITIZEN' ? 'background-color: #10b981 !important; color: #fff !important;' : 
+                                                     (u.role == 'INSPECTOR' or u.role == 'PUC_INSPECTOR' ? 'background-color: #0d9488 !important; color: #fff !important;' : 
+                                                     (u.role == 'AUDITOR' ? 'background-color: #6b21a8 !important; color: #fff !important;' : 'background-color: #64748b !important; color: #fff !important;'))))}"
+                                          th:text="${u.role}">ROLE</span>
+                                </td>
+                                <td th:text="${u.department ?: 'General Zone'}">RTO Operations</td>
+                                <td th:text="${u.phone ?: '—'}">+91 9876543210</td>
+                                <td th:text="${u.lastLoginAt != null ? #temporals.format(u.lastLoginAt, 'dd MMM yyyy hh:mm a') : 'Never logged in'}">02 Jun 2026 12:00 PM</td>
+                                <td>
+                                    <span class="badge-status" 
+                                          th:classappend="${u.status == 'Active' or u.status == 'ACTIVE' ? 'status-compliant' : (u.status == 'SUSPENDED' or u.status == 'Suspended' ? 'status-noncompliant' : 'bg-secondary text-white')}"
+                                          th:text="${u.status ?: 'ACTIVE'}">ACTIVE</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <a th:href="@{/user-management/{id}(id=${u.id})}" class="btn btn-xs btn-outline-info py-1 px-2" style="font-size: 0.72rem;">
+                                            <i class="bi bi-person"></i> Profile
+                                        </a>
+                                        <a th:href="@{/user-management/{id}/edit(id=${u.id})}" class="btn btn-xs btn-outline-primary py-1 px-2" style="font-size: 0.72rem;">
+                                            <i class="bi bi-pencil-square"></i> Edit
+                                        </a>
+                                        
+                                        <!-- Deactivate button -->
+                                        <form th:if="${u.status == 'ACTIVE' or u.status == 'Active'}" th:action="@{/user-management/{id}/deactivate(id=${u.id})}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to deactivate this user?');">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <button type="submit" class="btn btn-xs btn-outline-danger py-1 px-2" style="font-size: 0.72rem;">
+                                                <i class="bi bi-person-x"></i> Deactivate
+                                            </button>
+                                        </form>
+
+                                        <!-- Reactivate button -->
+                                        <form th:if="${u.status == 'INACTIVE' or u.status == 'Inactive'}" th:action="@{/user-management/{id}/activate(id=${u.id})}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to reactivate this user?');">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <button type="submit" class="btn btn-xs btn-outline-success py-1 px-2" style="font-size: 0.72rem;">
+                                                <i class="bi bi-person-check"></i> Reactivate
+                                            </button>
+                                        </form>
+
+                                        <!-- Reset Password -->
+                                        <form th:action="@{/user-management/{id}/reset-password(id=${u.id})}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to reset password for this user?');">
+                                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <button type="submit" class="btn btn-xs btn-outline-warning text-warning py-1 px-2" style="font-size: 0.72rem;">
+                                                <i class="bi bi-key"></i> Reset
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(users)}">
+                                <td colspan="8" class="text-center py-5 text-muted">
+                                    <i class="bi bi-people mb-3 d-block" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                                    <p>No user accounts found matching filters.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top border-secondary" th:if="${totalPages > 0}">
+                    <div class="small text-muted">
+                        Showing page <span class="text-white fw-bold" th:text="${currentPage + 1}">1</span> of <span class="text-white fw-bold" th:text="${totalPages}">1</span>
+                        (<span th:text="${totalCount}">0</span> total users)
+                    </div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                <a class="page-link bg-dark border-secondary text-white" th:href="@{/user-management(page=${currentPage - 1}, search=${search}, role=${role}, status=${status})}">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages > 0 ? totalPages - 1 : 0)}" th:classappend="${i == currentPage ? 'active' : ''}">
+                                <a class="page-link bg-dark border-secondary text-white" th:classappend="${i == currentPage ? 'bg-primary border-primary' : ''}" th:href="@{/user-management(page=${i}, search=${search}, role=${role}, status=${status})}" th:text="${i + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage + 1 >= totalPages ? 'disabled' : ''}">
+                                <a class="page-link bg-dark border-secondary text-white" th:href="@{/user-management(page=${currentPage + 1}, search=${search}, role=${role}, status=${status})}">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

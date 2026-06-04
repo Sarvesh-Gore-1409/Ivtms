@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{citizen/layout :: head('PUC Status - Citizen Dashboard')}">
+</head>
+<body>
+    <div th:replace="~{citizen/sidebar :: sidebar}"></div>
+    <div class="main-wrapper">
+        <header th:replace="~{citizen/layout :: topbar}"></header>
+        <main class="content-area">
+            <style>
+                .puc-card {
+                    border: 1px solid var(--border-color); border-radius: 24px; padding: 1.5rem;
+                    background: var(--bg-sidebar); position: relative; overflow: hidden;
+                    box-shadow: var(--shadow-soft);
+                }
+                .puc-card::before {
+                    content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+                    background: var(--success-color);
+                }
+
+                .emission-level {
+                    height: 8px; border-radius: 4px; background: #e2e8f0; margin: 10px 0; overflow: hidden;
+                }
+                .level-fill { height: 100%; border-radius: 4px; transition: width 1s ease-out; }
+                .fill-low { background: var(--success-color); }
+                .fill-mid { background: var(--warning-color); }
+                .fill-high { background: var(--danger-color); }
+
+                .btn-green {
+                    background: linear-gradient(135deg, var(--success-color), #059669);
+                    color: white; border: none; border-radius: 12px; padding: 0.75rem 1.5rem;
+                    font-weight: 700; transition: all 0.2s;
+                }
+                .btn-green:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); color: white; }
+
+                .center-card {
+                    background: var(--bg-sidebar); border-radius: 16px; padding: 1.25rem;
+                    border: 1px solid var(--border-color); margin-bottom: 1rem;
+                }
+                .status-valid { background: var(--success-bg); color: var(--success-color); }
+                .status-invalid { background: var(--danger-bg); color: var(--danger-color); }
+            </style>
+
+            <div class="d-flex justify-content-between align-items-center mb-5">
+                <div>
+                    <h1 class="h3 fw-800 mb-1">PUC & Eco Management</h1>
+                    <p class="text-muted small mb-0">Monitor vehicle emissions and book testing appointments</p>
+                </div>
+                <button class="btn btn-green shadow-sm" data-bs-toggle="modal" data-bs-target="#bookPUCModal">
+                    <i class="bi bi-calendar-check me-2"></i>Book PUC Test
+                </button>
+            </div>
+
+            <div class="row g-4 mb-5">
+                <div class="col-lg-8">
+                    <div class="glass-panel h-100">
+                        <h4 class="fw-800 mb-4">Compliance Overview</h4>
+                        <div class="row g-4">
+                            <div class="col-md-6" th:each="vehicle : ${vehicles}">
+                                <div class="puc-card h-100" th:with="latestCert=${latestCertMap.get(vehicle.registrationNumber)}">
+                                    <div class="d-flex justify-content-between mb-3">
+                                        <h5 class="fw-800 mb-0 text-primary" th:text="${vehicle.registrationNumber}">MH-12-AB-1234</h5>
+                                        <span th:class="'badge-pill ' + (${latestCert != null && latestCert.result == 'PASS' ? 'status-valid' : 'status-invalid'})"
+                                              th:text="${latestCert != null ? latestCert.result : 'NO CERT'}">Valid</span>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between small fw-bold text-muted mb-1">
+                                            <span>CO Emission Level</span>
+                                            <span th:class="${latestCert != null && latestCert.carbonMonoxideLevel < 0.1 ? 'text-success' : 'text-warning'}" 
+                                                  th:text="${latestCert != null ? latestCert.carbonMonoxideLevel + '%' : 'N/A'}">0.05%</span>
+                                        </div>
+                                        <div class="emission-level">
+                                            <div th:class="'level-fill ' + (${latestCert != null ? (latestCert.carbonMonoxideLevel < 0.1 ? 'fill-low' : 'fill-mid') : ''})" 
+                                                 th:style="'width: ' + (${latestCert != null ? latestCert.carbonMonoxideLevel * 100 : 0}) + '%'"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center mt-4">
+                                        <div class="small">
+                                            <div class="text-muted fw-bold text-uppercase" style="font-size: 0.6rem;">Expires On</div>
+                                            <div th:class="'fw-bold ' + (${latestCert != null && latestCert.expiryDate.isBefore(T(java.time.LocalDate).now()) ? 'text-danger' : 'text-success'})" 
+                                                 th:text="${latestCert != null ? #temporals.format(latestCert.expiryDate, 'dd MMM yyyy') : 'N/A'}">20 Sep 2024</div>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <button th:if="${latestCert != null}" class="btn btn-sm btn-outline-success rounded-pill px-3" th:onclick="downloadPUC([[${latestCert.certificateNumber}]])">
+                                                <i class="bi bi-download me-1"></i>Cert
+                                            </button>
+                                            <button class="btn btn-sm btn-success rounded-pill px-3" th:onclick="renewPUC([[${vehicle.registrationNumber}]])">
+                                                <i class="bi bi-arrow-repeat me-1"></i>Renew
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 text-center py-4" th:if="${#lists.isEmpty(vehicles)}">
+                                <p class="text-muted">No vehicles linked to your account.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="glass-panel h-100">
+                        <h4 class="fw-800 mb-4">Upcoming Appointments</h4>
+                        <div th:if="${#lists.isEmpty(appointments)}" class="text-center py-4">
+                            <i class="bi bi-calendar-x text-muted display-6"></i>
+                            <p class="text-muted small mt-2">No upcoming testing appointments.</p>
+                        </div>
+                        <div th:each="apt : ${appointments}" class="center-card border-success border-opacity-25 bg-success bg-opacity-10">
+                            <div class="d-flex justify-content-between">
+                                <span class="badge bg-success mb-2">CONFIRMED</span>
+                                <span class="small fw-bold text-muted" th:text="${#temporals.format(apt.appointmentDate, 'dd MMM')}">12 May</span>
+                            </div>
+                            <h6 class="fw-bold mb-1" th:text="${apt.registrationNumber}">MH-12-AB-1234</h6>
+                            <p class="text-muted small mb-0"><i class="bi bi-clock me-1"></i> <span th:text="${apt.timeSlot}">10:30 AM</span></p>
+                            <p class="text-muted small mb-0"><i class="bi bi-geo-alt me-1"></i> <span th:text="${apt.centerName}">Center Name</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-7">
+                    <div class="glass-panel">
+                        <h4 class="fw-800 mb-4">Nearby Testing Centers</h4>
+                        <div class="center-card">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="fw-bold mb-1">Prime Emission Testing Center</h6>
+                                    <p class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i> Shivajinagar, Pune</p>
+                                    <div class="small text-success fw-bold">Open now • 2.4 km away</div>
+                                </div>
+                                <button class="btn btn-sm btn-outline-primary rounded-pill">Directions</button>
+                            </div>
+                        </div>
+                        <div class="center-card">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="fw-bold mb-1">RTO Authorized PUC Point</h6>
+                                    <p class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i> Kothrud, Pune</p>
+                                    <div class="small text-warning fw-bold">Closes in 20 mins • 4.1 km away</div>
+                                </div>
+                                <button class="btn btn-sm btn-outline-primary rounded-pill">Directions</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="glass-panel">
+                        <h4 class="fw-800 mb-4">Emission History</h4>
+                        <div class="table-responsive">
+                            <table class="table table-sm small align-middle">
+                                <thead>
+                                    <tr class="text-muted">
+                                        <th>Date</th>
+                                        <th>Vehicle</th>
+                                        <th>Result</th>
+                                        <th>CO%</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="cert : ${certificates}">
+                                        <td th:text="${#temporals.format(cert.testDate, 'dd MMM yyyy')}">20 Mar 2024</td>
+                                        <td th:text="${cert.vehicle.registrationNumber}">MH-12</td>
+                                        <td><span th:class="${cert.result == 'PASS' ? 'text-success fw-bold' : 'text-danger fw-bold'}" th:text="${cert.result}">PASS</span></td>
+                                        <td th:text="${cert.carbonMonoxideLevel}">0.05</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(certificates)}">
+                                        <td colspan="4" class="text-center text-muted py-3">No history available.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Book PUC Modal -->
+    <div class="modal fade glass-modal" id="bookPUCModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 m-0">
+                <div class="modal-header border-0">
+                    <h5 class="fw-800">Book PUC Appointment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="pucForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Vehicle</label>
+                            <select class="form-select rounded-4 p-3" id="pucVehicle" required>
+                                <option value="" selected disabled>Select Vehicle</option>
+                                <th:block th:each="v : ${vehicles}">
+                                    <option th:value="${v.registrationNumber}" th:text="${v.registrationNumber}"></option>
+                                </th:block>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Select Testing Center</label>
+                            <select class="form-select rounded-4 p-3" id="pucCenter" required>
+                                <option>Prime Emission Testing Center</option>
+                                <option>RTO Authorized PUC Point</option>
+                                <option>GreenWay Emissions Lab</option>
+                            </select>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Date</label>
+                                <input type="date" class="form-control rounded-4 p-3" id="pucDate" required th:min="${T(java.time.LocalDate).now()}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Time Slot</label>
+                                <select class="form-select rounded-4 p-3" id="pucSlot" required>
+                                    <option>09:00 AM - 10:00 AM</option>
+                                    <option>10:00 AM - 11:00 AM</option>
+                                    <option>11:00 AM - 12:00 PM</option>
+                                    <option>02:00 PM - 03:00 PM</option>
+                                    <option>03:00 PM - 04:00 PM</option>
+                                    <option>04:00 PM - 05:00 PM</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-green w-100" id="bookBtn" onclick="confirmBooking()">
+                            <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                            Confirm Appointment
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{citizen/layout :: modals}"></div>
+    <th:block th:replace="~{citizen/layout :: scripts}"></th:block>
+
+    <script>
+        async function confirmBooking() {
+            const form = document.getElementById('pucForm');
+            const btn = document.getElementById('bookBtn');
+            const spinner = btn.querySelector('.spinner-border');
+
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const registrationNumber = document.getElementById('pucVehicle').value;
+            const appointmentData = {
+                centerName: document.getElementById('pucCenter').value,
+                appointmentDate: document.getElementById('pucDate').value,
+                timeSlot: document.getElementById('pucSlot').value
+            };
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+
+            try {
+                const response = await fetch(`/api/puc/book/` + registrationNumber, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(appointmentData)
+                });
+
+                if (response.ok) {
+                    Swal.fire({
+                        title: 'Appointment Booked!',
+                        text: 'Your slot has been reserved. Please reach the center 10 mins early.',
+                        icon: 'success',
+                        confirmButtonColor: '#10b981'
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    const error = await response.text();
+                    throw new Error(error || 'Failed to book appointment');
+                }
+            } catch (error) {
+                Swal.fire({
+                    title: 'Error',
+                    text: error.message,
+                    icon: 'error',
+                    confirmButtonColor: '#10b981'
+                });
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        }
+
+        function downloadPUC(certNum) {
+            if (!certNum || certNum === 'null') {
+                Swal.fire('Error', 'No certificate available to download.', 'error');
+                return;
+            }
+            window.location.href = `/api/puc/download/` + certNum;
+        }
+
+        function renewPUC(reg) {
+            document.getElementById('pucVehicle').value = reg;
+            const modal = new bootstrap.Modal(document.getElementById('bookPUCModal'));
+            modal.show();
+        }
+    </script>
+</body>
+</html>

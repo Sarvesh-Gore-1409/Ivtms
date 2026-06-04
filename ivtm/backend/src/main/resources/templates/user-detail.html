@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('User Profile')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:if="${user != null and (user.role == 'ADMIN' or user.role == 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: admin_sidebar('users')}"></div>
+    <div th:if="${user == null or (user.role != 'ADMIN' and user.role != 'SUPER_ADMIN')}" th:replace="~{fragments/sidebar :: sidebar('users')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-person-badge me-2 text-primary"></i>System User Profile</h1>
+                    <p class="text-muted mb-0 small">Overview of user credentials, RTO department standing, and activity logs.</p>
+                </div>
+                <a href="/user-management" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to User Hub
+                </a>
+            </div>
+
+            <div class="row g-4" style="max-width: 900px; margin: 0 auto;">
+                <div class="col-md-4 text-center">
+                    <div class="panel p-4 h-100 d-flex flex-column align-items-center justify-content-center">
+                        <div class="avatar mb-3" style="width: 90px; height: 90px; font-size: 2.2rem;" th:text="${#strings.substring(targetUser.fullName, 0, 1)}">U</div>
+                        <h4 class="fw-bold text-white mb-1" th:text="${targetUser.fullName}">John Doe</h4>
+                        <span class="badge mb-3" 
+                              th:style="${targetUser.role == 'ADMIN' or targetUser.role == 'SUPER_ADMIN' ? 'background-color: #1e3a8a !important; color: #fff !important;' : 
+                                         (targetUser.role == 'RTO' or targetUser.role == 'RTO_OFFICER' ? 'background-color: #3b82f6 !important; color: #fff !important;' : 
+                                         (targetUser.role == 'CITIZEN' ? 'background-color: #10b981 !important; color: #fff !important;' : 
+                                         (targetUser.role == 'INSPECTOR' or targetUser.role == 'PUC_INSPECTOR' ? 'background-color: #0d9488 !important; color: #fff !important;' : 
+                                         (targetUser.role == 'AUDITOR' ? 'background-color: #6b21a8 !important; color: #fff !important;' : 'background-color: #64748b !important; color: #fff !important;'))))}"
+                              th:text="${targetUser.role}">CITIZEN</span>
+                        <div class="w-100 border-top border-secondary pt-3 mt-2 text-start">
+                            <span class="text-muted small d-block">Account Status</span>
+                            <span class="badge-status fw-semibold" 
+                                  th:classappend="${targetUser.status == 'Active' or targetUser.status == 'ACTIVE' ? 'status-compliant' : 'status-noncompliant'}"
+                                  th:text="${targetUser.status ?: 'ACTIVE'}">ACTIVE</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-8">
+                    <div class="panel h-100">
+                        <div class="panel-header border-bottom border-secondary pb-3 mb-4">
+                            <h2 class="panel-title text-info"><i class="bi bi-file-person me-2"></i>Account details</h2>
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <span class="text-muted small d-block">Full Name</span>
+                                <span class="fw-bold text-white fs-5" th:text="${targetUser.fullName}">John Doe</span>
+                            </div>
+                            <div class="col-md-6">
+                                <span class="text-muted small d-block">Username / Email</span>
+                                <span class="font-monospace text-info fs-6" th:text="${targetUser.email}">john.doe@example.com</span>
+                            </div>
+                            <div class="col-md-6">
+                                <span class="text-muted small d-block">Department Assignment</span>
+                                <span class="fw-semibold text-white" th:text="${targetUser.department ?: 'General Zone'}">Operations</span>
+                            </div>
+                            <div class="col-md-6">
+                                <span class="text-muted small d-block">Contact Phone</span>
+                                <span class="fw-semibold text-white font-monospace" th:text="${targetUser.phone ?: '—'}">+91 9876543210</span>
+                            </div>
+                            <div class="col-md-6">
+                                <span class="text-muted small d-block">Last Login Time</span>
+                                <span class="fw-semibold text-white" th:text="${targetUser.lastLoginAt != null ? #temporals.format(targetUser.lastLoginAt, 'dd MMM yyyy, hh:mm a') : 'Never logged in'}">02 Jun 2026, 12:00 PM</span>
+                            </div>
+                            <div class="col-md-6" th:if="${targetUser.aadhaarNumber != null}">
+                                <span class="text-muted small d-block">Aadhaar Identity Number</span>
+                                <span class="fw-semibold text-white font-monospace" th:text="${targetUser.aadhaarNumber}">1234-5678-9012</span>
+                            </div>
+                        </div>
+
+                        <div class="border-top border-secondary pt-3 mt-4 d-flex gap-2">
+                            <a th:href="@{/user-management/{id}/edit(id=${targetUser.id})}" class="btn btn-primary btn-sm px-4 rounded-pill">
+                                <i class="bi bi-pencil-square me-1"></i> Edit User Info
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

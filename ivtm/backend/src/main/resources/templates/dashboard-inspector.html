@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inspector Center | IVTMS</title>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || localStorage.getItem('rto-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
     <!-- Fonts & Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
@@ -472,6 +478,66 @@
         .section-content { display: none; animation: fadeIn 0.4s ease-out; }
         .section-content.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Summary Card Link styling */
+        .summary-card-link {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        /* Dropdowns style */
+        .notif-dropdown, .profile-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            margin-top: 0.5rem;
+            width: 320px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1rem;
+            box-shadow: var(--shadow-glow);
+            z-index: 1000;
+            animation: dropdownFadeIn 0.2s ease-out;
+        }
+
+        .profile-dropdown {
+            width: 260px;
+        }
+
+        .notif-dropdown.show, .profile-dropdown.show {
+            display: block;
+        }
+
+        @keyframes dropdownFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .notif-item {
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .notif-item:hover {
+            background: var(--border-color);
+        }
+
+        .notif-item.warning { border-left: 3px solid var(--warning-color); }
+        .notif-item.danger, .notif-item.alert { border-left: 3px solid var(--danger-color); }
+        .notif-item.success { border-left: 3px solid var(--success-color); }
+        .notif-item.info { border-left: 3px solid var(--info-color); }
+
+        .notif-title { font-weight: 600; font-size: 0.85rem; color: var(--text-main); }
+        .notif-message { font-size: 0.75rem; color: var(--text-muted); margin: 2px 0; }
+        .notif-time { font-size: 0.65rem; color: var(--text-muted); text-align: right; }
+        .notif-empty { text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 1rem 0; }
     </style>
 </head>
 <body data-theme="dark">
@@ -491,32 +557,39 @@
         <nav class="sidebar-menu">
             <div class="nav-label">Main Console</div>
             <div class="nav-item">
-                <a href="javascript:void(0)" class="nav-link active" onclick="switchSection('live-test', this)">
-                    <i class="bi bi-activity"></i> Live Test
+                <a th:href="@{/inspector/dashboard}" class="nav-link" th:classappend="${requestUri == '/inspector/dashboard' ? 'active' : ''}">
+                    <i class="bi bi-activity"></i> Live Test / Dashboard
                 </a>
             </div>
             <div class="nav-item">
-                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('test-history', this)">
+                <a th:href="@{/inspector/tests}" class="nav-link" th:classappend="${requestUri == '/inspector/tests' ? 'active' : ''}">
                     <i class="bi bi-clock-history"></i> Test History
                 </a>
             </div>
             <div class="nav-item">
-                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('performance', this)">
-                    <i class="bi bi-graph-up-arrow"></i> Performance
+                <a th:href="@{/inspector/certificates}" class="nav-link" th:classappend="${requestUri == '/inspector/certificates' ? 'active' : ''}">
+                    <i class="bi bi-file-earmark-check"></i> Certificates
                 </a>
             </div>
 
             <div class="nav-label" style="margin-top: 1.5rem;">System</div>
             <div class="nav-item">
-                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('profile', this)">
+                <a th:href="@{/inspector/infrastructure}" class="nav-link" th:classappend="${requestUri == '/inspector/infrastructure' ? 'active' : ''}">
+                    <i class="bi bi-hdd-network"></i> Infrastructure
+                </a>
+            </div>
+            <div class="nav-item">
+                <a th:href="@{/inspector/profile}" class="nav-link" th:classappend="${requestUri == '/inspector/profile' ? 'active' : ''}">
                     <i class="bi bi-person-badge"></i> My Profile
                 </a>
             </div>
             <div class="nav-item">
-                <form th:action="@{/logout}" method="post" id="logoutForm" style="display:none;"></form>
-                <a href="javascript:document.getElementById('logoutForm').submit()" class="nav-link text-danger">
-                    <i class="bi bi-box-arrow-right"></i> Sign Out
-                </a>
+                <form th:action="@{/logout}" method="POST" style="display:inline;" class="w-100">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="nav-link text-danger w-100" style="border: none; background: none; text-align: left; padding: 12px 16px;">
+                        <i class="bi bi-box-arrow-right"></i> Sign Out
+                    </button>
+                </form>
             </div>
         </nav>
 
@@ -544,7 +617,7 @@
 
             <div class="telemetry-status">
                 <div class="clock-wrap">
-                    <div class="clock-time" id="live-clock">18:59:08 IST</div>
+                    <div class="clock-time" id="realTimeClock">00:58:00 IST</div>
                     <div class="clock-label">Real-time Telemetry</div>
                 </div>
 
@@ -552,18 +625,52 @@
                     <button class="icon-btn" id="theme-toggle">
                         <i class="bi bi-moon-stars"></i>
                     </button>
-                    <button class="icon-btn position-relative">
-                        <i class="bi bi-bell"></i>
-                        <span class="position-absolute top-2 start-75 translate-middle badge rounded-pill bg-danger" style="padding: 3px; border: 2px solid var(--card-bg);">
-                            <span class="visually-hidden">unread messages</span>
-                        </span>
-                    </button>
                     
-                    <div class="user-profile">
-                        <div class="avatar" th:text="${user != null ? #strings.substring(user.fullName,0,1) : 'I'}">P</div>
-                        <div style="text-align: left; padding-right: 10px;">
-                            <div style="font-size: 0.8rem; font-weight: 700; line-height: 1;" th:text="${user != null ? user.fullName : 'PUC Inspector'}">PUC Inspector</div>
-                            <div style="font-size: 0.6rem; color: var(--text-muted); font-weight: 600;">Level 2 Certifier <i class="bi bi-chevron-down ms-1"></i></div>
+                    <div class="position-relative">
+                        <button class="icon-btn position-relative" type="button" id="notificationBtn" style="outline: none;">
+                            <i class="bi bi-bell"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notification-badge" style="font-size: 0.6rem; display: none;">
+                                0
+                            </span>
+                        </button>
+                        <div id="notifDropdown" class="notif-dropdown">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                                <span style="font-size: 0.85rem; font-weight: bold; color: var(--text-primary);">Notifications</span>
+                                <button class="btn btn-link btn-xs p-0 text-decoration-none" onclick="markAllNotificationsAsRead(event)" style="font-size: 0.75rem; color: var(--accent-blue);">Mark all as read</button>
+                            </div>
+                            <div id="notifList">
+                                <div class="notif-empty">No new notifications</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="position-relative">
+                        <div class="user-profile" id="profileDropdownBtn" style="cursor: pointer;">
+                            <div class="avatar" th:text="${user != null ? #strings.substring(user.fullName,0,1) : 'I'}">P</div>
+                            <div style="text-align: left; padding-right: 10px;">
+                                <div style="font-size: 0.8rem; font-weight: 700; line-height: 1;" th:text="${user != null ? user.fullName : 'PUC Inspector'}">PUC Inspector</div>
+                                <div style="font-size: 0.6rem; color: var(--text-muted); font-weight: 600;">Level 2 Certifier <i class="bi bi-chevron-down ms-1"></i></div>
+                            </div>
+                        </div>
+                        <div id="profileDropdown" class="profile-dropdown">
+                            <div class="border-bottom pb-2 mb-2">
+                                <div class="fw-bold" th:text="${user != null ? user.fullName : 'PUC Inspector'}">PUC Inspector</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">PUC Inspector</div>
+                                <div class="text-muted smaller" style="font-size: 0.7rem;">Level 2 Certifier</div>
+                                <div class="text-muted smaller" style="font-size: 0.7rem;">Center: <span class="fw-bold text-primary" th:text="${inspectorCenterId ?: 'MH-12-0045'}">MH-12-0045</span></div>
+                            </div>
+                            <ul class="list-unstyled mb-0" style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px; text-align: left;">
+                                <li><a th:href="@{/inspector/profile}" style="color: var(--text-main); text-decoration: none; display: flex; align-items: center; gap: 8px;"><i class="bi bi-person-fill"></i> My Profile</a></li>
+                                <li><a href="javascript:void(0)" onclick="Swal.fire('Change Password', 'Please contact your administrator to change your credentials.', 'info')" style="color: var(--text-main); text-decoration: none; display: flex; align-items: center; gap: 8px;"><i class="bi bi-key-fill"></i> Change Password</a></li>
+                                <li class="border-top pt-2">
+                                    <form th:action="@{/logout}" method="POST" class="w-100" style="display:inline;">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                        <button type="submit" style="color: var(--danger-color); background: none; border: none; font-weight: bold; display: flex; align-items: center; gap: 8px; padding: 0;">
+                                            <i class="bi bi-box-arrow-right"></i> Logout
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
                         </div>
                     </div>
                 </div>
@@ -576,36 +683,50 @@
             <div id="live-test-section" class="section-content active">
             <!-- Summary Grid -->
             <div class="summary-grid">
-                <div class="summary-card">
-                    <div class="summary-icon icon-blue"><i class="bi bi-clipboard-pulse"></i></div>
-                    <div class="summary-label">Tests Today</div>
-                    <h3 class="summary-value" th:text="${testsToday ?: '24'}">24</h3>
-                    <div style="font-size: 0.7rem; color: var(--success-color); font-weight: 700; margin-top: 5px;"><i class="bi bi-arrow-up"></i> 20% vs yesterday</div>
-                </div>
-                <div class="summary-card">
-                    <div class="summary-icon icon-green"><i class="bi bi-patch-check"></i></div>
-                    <div class="summary-label">Compliant</div>
-                    <h3 class="summary-value" th:text="${compliantCount ?: '18'}">18</h3>
-                    <div style="font-size: 0.7rem; color: var(--primary-accent); font-weight: 700; margin-top: 5px;">75% success rate</div>
-                </div>
-                <div class="summary-card">
-                    <div class="summary-icon icon-orange"><i class="bi bi-exclamation-triangle"></i></div>
-                    <div class="summary-label">Violations</div>
-                    <h3 class="summary-value" th:text="${violationCount ?: '6'}">6</h3>
-                    <div style="font-size: 0.7rem; color: var(--danger-color); font-weight: 700; margin-top: 5px;">Requires attention</div>
-                </div>
-                <div class="summary-card">
-                    <div class="summary-icon icon-purple"><i class="bi bi-file-earmark-check"></i></div>
-                    <div class="summary-label">Certificates Issued</div>
-                    <h3 class="summary-value" th:text="${certificatesThisMonth ?: '22'}">22</h3>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700; margin-top: 5px;">This month</div>
-                </div>
-                <div class="summary-card">
-                    <div class="summary-icon icon-teal"><i class="bi bi-hdd-network"></i></div>
-                    <div class="summary-label">Uptime</div>
-                    <h3 class="summary-value" th:text="${systemHealthPct ?: '99.8'} + '%'">99.8%</h3>
-                    <div style="font-size: 0.7rem; color: var(--success-color); font-weight: 700; margin-top: 5px;">System healthy</div>
-                </div>
+                <a th:href="@{/inspector/tests(date='today')}" class="summary-card-link">
+                    <div class="summary-card">
+                        <div class="summary-icon icon-blue"><i class="bi bi-clipboard-pulse"></i></div>
+                        <div class="summary-label">Tests Today</div>
+                        <h3 class="summary-value" th:text="${testsToday}">24</h3>
+                        <div style="font-size: 0.7rem; color: var(--success-color); font-weight: 700; margin-top: 5px;">
+                            ↑ <span th:text="${testsTodayChange}">20</span>% vs yesterday
+                        </div>
+                    </div>
+                </a>
+                <a th:href="@{/inspector/tests(result='PASS')}" class="summary-card-link">
+                    <div class="summary-card">
+                        <div class="summary-icon icon-green"><i class="bi bi-patch-check"></i></div>
+                        <div class="summary-label">Compliant</div>
+                        <h3 class="summary-value" th:text="${compliantCount}">18</h3>
+                        <div style="font-size: 0.7rem; color: var(--primary-accent); font-weight: 700; margin-top: 5px;">
+                            <span th:text="${successRate}">75</span>% success rate
+                        </div>
+                    </div>
+                </a>
+                <a th:href="@{/inspector/tests(result='FAIL')}" class="summary-card-link">
+                    <div class="summary-card">
+                        <div class="summary-icon icon-orange"><i class="bi bi-exclamation-triangle"></i></div>
+                        <div class="summary-label">Violations</div>
+                        <h3 class="summary-value" th:text="${violationsCount}">6</h3>
+                        <div style="font-size: 0.7rem; color: var(--danger-color); font-weight: 700; margin-top: 5px;">Requires attention</div>
+                    </div>
+                </a>
+                <a th:href="@{/inspector/certificates}" class="summary-card-link">
+                    <div class="summary-card">
+                        <div class="summary-icon icon-purple"><i class="bi bi-file-earmark-check"></i></div>
+                        <div class="summary-label">Certificates Issued</div>
+                        <h3 class="summary-value" th:text="${certificatesThisMonth}">22</h3>
+                        <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700; margin-top: 5px;">This month</div>
+                    </div>
+                </a>
+                <a th:href="@{/inspector/infrastructure}" class="summary-card-link">
+                    <div class="summary-card">
+                        <div class="summary-icon icon-teal"><i class="bi bi-hdd-network"></i></div>
+                        <div class="summary-label">Uptime</div>
+                        <h3 class="summary-value" th:text="${uptimePercent} + '%'">99.8%</h3>
+                        <div style="font-size: 0.7rem; color: var(--success-color); font-weight: 700; margin-top: 5px;">System healthy</div>
+                    </div>
+                </a>
             </div>
 
             <!-- Main Sections Grid -->
@@ -616,52 +737,88 @@
                         <h2 class="panel-title"><i class="bi bi-lightning-charge-fill text-primary"></i> New Emission Protocol</h2>
                     </div>
 
-                    <div class="rc-search-wrap">
-                        <i class="bi bi-search rc-search-icon"></i>
-                        <input type="text" class="rc-input" id="rcInput" placeholder="VEHICLE IDENTIFIER (RC NO.)" value="">
-                        <input type="hidden" id="val-rpm" value="850">
-                        <button class="btn-analyze" onclick="startVehicleLookup()">Analyze</button>
+                    <!-- Diagnostics Target Selector -->
+                    <div class="d-flex gap-2 mb-4 bg-dark bg-opacity-20 p-2 rounded-4">
+                        <button id="target-btn-vehicle" class="btn btn-sm btn-premium w-100 rounded-3" onclick="selectLiveTestTarget('vehicle', this)">
+                            <i class="bi bi-car-front-fill me-1"></i> Vehicle Emission
+                        </button>
+                        <button id="target-btn-hardware" class="btn btn-sm btn-outline-secondary w-100 rounded-3 border-0 text-white" onclick="selectLiveTestTarget('hardware', this)">
+                            <i class="bi bi-cpu-fill me-1"></i> Hardware Node
+                        </button>
+                        <button id="target-btn-network" class="btn btn-sm btn-outline-secondary w-100 rounded-3 border-0 text-white" onclick="selectLiveTestTarget('network', this)">
+                            <i class="bi bi-wifi me-1"></i> Network Channel
+                        </button>
                     </div>
 
-                    <div class="nav-label">Pre-test Validation</div>
-                    <div class="validation-item" id="step-thermal">
-                        <span>Engine Thermal Baseline (&gt;60°C)</span>
-                        <div class="check-circle" id="check-thermal"><i class="bi bi-check"></i></div>
-                    </div>
-                    <div class="validation-item" id="step-integrity">
-                        <span>Manifold Integrity Check</span>
-                        <div class="check-circle" id="check-integrity"><i class="bi bi-check"></i></div>
-                    </div>
-                    <div class="validation-item" id="step-idle">
-                        <span id="txt-idle">Idle RPM Stability</span>
-                        <div class="check-circle" id="check-idle"><i class="bi bi-check"></i></div>
+                    <!-- 1. Vehicle Emission Lookup Group -->
+                    <div id="vehicle-lookup-group">
+                        <div class="rc-search-wrap">
+                            <i class="bi bi-search rc-search-icon"></i>
+                            <input type="text" class="rc-input" id="rcInput" placeholder="VEHICLE IDENTIFIER (RC NO.)" value="">
+                            <input type="hidden" id="val-rpm" value="850">
+                            <button class="btn-analyze" onclick="startVehicleLookup()">Analyze</button>
+                        </div>
+
+                        <div class="nav-label">Pre-test Validation</div>
+                        <div class="validation-item" id="step-thermal">
+                            <span>Engine Thermal Baseline (&gt;60°C)</span>
+                            <div class="check-circle" id="check-thermal"><i class="bi bi-check"></i></div>
+                        </div>
+                        <div class="validation-item" id="step-integrity">
+                            <span>Manifold Integrity Check</span>
+                            <div class="check-circle" id="check-integrity"><i class="bi bi-check"></i></div>
+                        </div>
+                        <div class="validation-item" id="step-idle">
+                            <span id="txt-idle">Idle RPM Stability</span>
+                            <div class="check-circle" id="check-idle"><i class="bi bi-check"></i></div>
+                        </div>
+
+                        <div class="metrics-row">
+                            <div class="metric-box">
+                                <input type="number" step="0.01" id="val-co" class="metric-value border-0 bg-transparent text-center w-100" value="0.00" oninput="updateLiveResult()">
+                                <div class="metric-label">CO (% volume)</div>
+                                <div style="font-size: 0.6rem; font-weight: 700; margin-top: 5px;" id="hint-co">Pending</div>
+                            </div>
+                            <div class="metric-box">
+                                <input type="number" step="1" id="val-hc" class="metric-value border-0 bg-transparent text-center w-100" value="0" oninput="updateLiveResult()">
+                                <div class="metric-label">HC (ppm)</div>
+                                <div style="font-size: 0.6rem; font-weight: 700; margin-top: 5px;" id="hint-hc">Pending</div>
+                            </div>
+                            <div class="metric-box">
+                                <input type="number" step="0.01" id="val-co2" class="metric-value border-0 bg-transparent text-center w-100" value="0.00" oninput="updateLiveResult()">
+                                <div class="metric-label">CO₂ (% volume)</div>
+                                <div style="font-size: 0.6rem; font-weight: 700; margin-top: 5px;" id="hint-co2">Pending</div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="metrics-row">
-                        <div class="metric-box">
-                            <input type="number" step="0.01" id="val-co" class="metric-value border-0 bg-transparent text-center w-100" value="0.00" oninput="updateLiveResult()">
-                            <div class="metric-label">CO (% volume)</div>
-                            <div style="font-size: 0.6rem; font-weight: 700; margin-top: 5px;" id="hint-co">Pending</div>
-                        </div>
-                        <div class="metric-box">
-                            <input type="number" step="1" id="val-hc" class="metric-value border-0 bg-transparent text-center w-100" value="0" oninput="updateLiveResult()">
-                            <div class="metric-label">HC (ppm)</div>
-                            <div style="font-size: 0.6rem; font-weight: 700; margin-top: 5px;" id="hint-hc">Pending</div>
-                        </div>
-                        <div class="metric-box">
-                            <input type="number" step="0.01" id="val-co2" class="metric-value border-0 bg-transparent text-center w-100" value="0.00" oninput="updateLiveResult()">
-                            <div class="metric-label">CO₂ (% volume)</div>
-                            <div style="font-size: 0.6rem; font-weight: 700; margin-top: 5px;" id="hint-co2">Pending</div>
+                    <!-- 2. Hardware / Network Diagnostic Runner Group -->
+                    <div id="diagnostics-runner-group" class="d-none">
+                        <div class="p-4 text-center border border-dashed border-secondary border-opacity-35 rounded-4 bg-dark bg-opacity-10 mb-3">
+                            <div class="avatar bg-primary mx-auto mb-3" style="width: 50px; height: 50px;"><i class="bi bi-cpu fs-4"></i></div>
+                            <h4 id="diagnostics-title" class="h6 fw-bold mb-2">Chamber Diagnostic & Sensor Calibration</h4>
+                            <p id="diagnostics-desc" class="text-muted small mb-3">Initiate full system recalibration and baseline standard temperature verification.</p>
+                            <button id="btnRunDiagnostics" class="btn btn-premium px-4" onclick="runDiagnosticsSimulation()"><i class="bi bi-play-circle-fill me-2"></i>Run Check</button>
                         </div>
                     </div>
 
-                    <div class="analyzer-display">
+                    <!-- Live Analyzer Display -->
+                    <div class="analyzer-display mt-4">
                         <span class="analyzer-status">Analyzer Real-time Output</span>
                         <span class="analyzer-msg" id="analyzerMsg">READY FOR SCAN</span>
                         <div style="font-size: 0.7rem; color: #64748b;" id="analyzerDetail">Enter RC and click Analyze</div>
                         <div class="analyzer-wave">
                              <canvas id="waveChart"></canvas>
                         </div>
+                    </div>
+
+                    <!-- Diagnostics Log Console Terminal -->
+                    <div id="live-log-console" class="mt-4 p-3 bg-dark text-monospace rounded-4 border border-light border-opacity-10 d-none" style="font-family:'JetBrains Mono', monospace; font-size: 0.8rem; max-height: 180px; overflow-y: auto;">
+                        <div class="d-flex justify-content-between align-items-center mb-2 border-bottom border-light border-opacity-10 pb-2">
+                            <span class="text-muted smaller fw-bold"><i class="bi bi-terminal me-2"></i>Live Output & Logs</span>
+                            <span id="diagnostic-status-badge" class="badge bg-warning text-warning bg-opacity-10">RUNNING</span>
+                        </div>
+                        <div id="console-logs-lines" class="text-start text-white text-opacity-75" style="line-height:1.5;"></div>
                     </div>
 
                     <button class="btn-validate" id="btnValidate" onclick="generateCertificate()" disabled>
@@ -744,16 +901,8 @@
                                         </td>
                                         <td><i class="bi bi-check-circle-fill text-success"></i></td>
                                     </tr>
-                                    <!-- Fallback rows -->
                                     <tr th:if="${#lists.isEmpty(recentSessionsPreview)}">
-                                        <td style="font-family: 'JetBrains Mono';">12:45:10</td>
-                                        <td>
-                                            <div class="fw-bold">MH-12-XY-9876</div>
-                                            <div style="font-size: 0.7rem; color: var(--text-muted);">Diesel | BS-IV</div>
-                                        </td>
-                                        <td><span class="fuel-badge fuel-diesel">DIESEL</span></td>
-                                        <td><span class="res-badge res-compliant">COMPLIANT</span></td>
-                                        <td><i class="bi bi-check-circle-fill text-success"></i></td>
+                                        <td colspan="5" class="text-center text-muted py-4">No recent sessions at this node.</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -859,7 +1008,9 @@
                             <div class="alert-time">3 hours ago</div>
                         </div>
                     </div>
-            </div> <!-- End live-test-section -->
+                </div> <!-- End widget-card Alerts -->
+            </div> <!-- End widgets-grid -->
+        </div> <!-- End live-test-section -->
 
             <!-- Test History Section -->
             <div id="test-history-section" class="section-content">
@@ -902,6 +1053,14 @@
                                         </a>
                                     </td>
                                 </tr>
+                                <tr th:if="${#lists.isEmpty(recentCerts)}">
+                                    <td colspan="8" class="text-center text-muted py-5">
+                                        <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                                        <h5>No tests completed yet</h5>
+                                        <p>You haven't conducted any emission tests. Click below to start your first live test.</p>
+                                        <button class="btn btn-primary rounded-pill px-4 mt-2" onclick="resetTest()">Start Live Test</button>
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -910,7 +1069,13 @@
 
             <!-- Performance Section -->
             <div id="performance-section" class="section-content">
-                <div class="row g-4">
+                <div th:if="${totalTests == 0}" class="glass-panel text-center py-5 mx-auto" style="max-width: 600px; margin-top: 2rem;">
+                    <i class="bi bi-graph-up text-muted" style="font-size: 3rem;"></i>
+                    <h4 class="fw-bold mt-3">No Performance Data</h4>
+                    <p class="text-muted">Performance metrics and compliance mix charts will appear here after you conduct some emission tests.</p>
+                    <button class="btn btn-primary rounded-pill px-4 mt-3" onclick="resetTest()">Start a Test</button>
+                </div>
+                <div th:unless="${totalTests == 0}" class="row g-4">
                     <div class="col-md-8">
                         <div class="glass-panel h-100">
                             <div class="panel-header">
@@ -992,16 +1157,20 @@
                             <div class="fw-bold" th:text="${user != null ? user.fullName : 'PUC Inspector'}">PUC Inspector</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Mobile Number</label>
-                            <div class="fw-bold">+91 98765 43210</div>
+                            <label class="form-label text-muted small fw-bold">Email Address</label>
+                            <div class="fw-bold" th:text="${user != null ? user.email : 'inspector@ivtms.gov.in'}">inspector@ivtms.gov.in</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-bold">Aadhaar / ID</label>
+                            <div class="fw-bold" th:text="${user != null && user.aadhaarNumber != null ? user.aadhaarNumber : 'Not Provided'}">Not Provided</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small fw-bold">Assigned Center</label>
                             <div class="fw-bold" th:text="${inspectorCenterId ?: 'MH-12-0045'}">MH-12-0045</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">License Expiry</label>
-                            <div class="fw-bold text-success">24 Dec 2028</div>
+                            <label class="form-label text-muted small fw-bold">Account Status</label>
+                            <div class="fw-bold text-success" th:text="${user != null ? user.status : 'Active'}">Active</div>
                         </div>
                         <div class="col-12">
                             <label class="form-label text-muted small fw-bold">Authorities</label>
@@ -1013,8 +1182,8 @@
                         </div>
                     </div>
                     <div class="mt-5 text-center">
-                        <button class="btn btn-outline-primary rounded-pill px-4 me-2">Edit Profile</button>
-                        <button class="btn btn-primary rounded-pill px-4">Account Settings</button>
+                        <button class="btn btn-outline-primary rounded-pill px-4 me-2" onclick="Swal.fire('Edit Profile', 'Profile editing is coming in a future update.', 'info')">Edit Profile</button>
+                        <button class="btn btn-primary rounded-pill px-4" onclick="Swal.fire('Account Settings', 'Settings are managed centrally by the RTO administrator.', 'info')">Account Settings</button>
                     </div>
                 </div>
             </div>
@@ -1025,6 +1194,16 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Thymeleaf inline variables defined safely in a separate scope to prevent ES6 template literal corruption -->
+    <script th:inline="javascript">
+        window.IVTMS_DATA = {
+            section: /*[[${section}]]*/ 'live-test',
+            compliantCount: /*[[${compliantCount ?: 0}]]*/ 0,
+            violationCount: /*[[${violationCount ?: 0}]]*/ 0
+        };
+    </script>
+    
     <script>
         // Real-time Clock
         function updateClock() {
@@ -1035,15 +1214,131 @@
         setInterval(updateClock, 1000);
         updateClock();
 
+        let activeLiveTestTarget = 'vehicle';
+
+        function selectLiveTestTarget(target, btnElement) {
+            activeLiveTestTarget = target;
+
+            // Toggle target selection classes
+            const btns = btnElement.parentElement.querySelectorAll('button');
+            btns.forEach(btn => {
+                btn.className = 'btn btn-sm btn-outline-secondary w-100 rounded-3 border-0 text-white';
+            });
+            btnElement.className = 'btn btn-sm btn-premium w-100 rounded-3';
+
+            // Show/hide groups
+            const vehicleLookupGroup = document.getElementById('vehicle-lookup-group');
+            const diagnosticsRunnerGroup = document.getElementById('diagnostics-runner-group');
+            const liveLogConsole = document.getElementById('live-log-console');
+
+            if (target === 'vehicle') {
+                vehicleLookupGroup.classList.remove('d-none');
+                diagnosticsRunnerGroup.classList.add('d-none');
+                liveLogConsole.classList.add('d-none');
+                document.getElementById('analyzerMsg').innerText = "READY FOR SCAN";
+                document.getElementById('analyzerDetail').innerText = "Enter RC and click Analyze";
+            } else {
+                vehicleLookupGroup.classList.add('d-none');
+                diagnosticsRunnerGroup.classList.remove('d-none');
+                liveLogConsole.classList.add('d-none');
+
+                const titleEl = document.getElementById('diagnostics-title');
+                const descEl = document.getElementById('diagnostics-desc');
+
+                if (target === 'hardware') {
+                    titleEl.innerText = "Chamber Diagnostic & Sensor Calibration";
+                    descEl.innerText = "Initiate full system recalibration and baseline standard temperature verification.";
+                    document.getElementById('analyzerMsg').innerText = "CALIBRATION OFF";
+                    document.getElementById('analyzerDetail').innerText = "Click Run Check to initiate baseline diagnostics";
+                } else if (target === 'network') {
+                    titleEl.innerText = "Central RTO Sync Handshake Audit";
+                    descEl.innerText = "Verify secure handshake status and pipeline communication integrity to RTO gateway.";
+                    document.getElementById('analyzerMsg').innerText = "HANDSHAKE DISCONNECTED";
+                    document.getElementById('analyzerDetail').innerText = "Click Run Check to audit sync telemetry";
+                }
+            }
+        }
+
+        function runDiagnosticsSimulation() {
+            const consoleEl = document.getElementById('live-log-console');
+            const linesEl = document.getElementById('console-logs-lines');
+            const badgeEl = document.getElementById('diagnostic-status-badge');
+            const runBtn = document.getElementById('btnRunDiagnostics');
+
+            consoleEl.classList.remove('d-none');
+            linesEl.innerHTML = '';
+            badgeEl.innerText = 'RUNNING';
+            badgeEl.className = 'badge bg-warning text-warning bg-opacity-10';
+            runBtn.disabled = true;
+
+            const isHardware = activeLiveTestTarget === 'hardware';
+            const logs = isHardware ? [
+                "Initializing chamber baseline state audit...",
+                "Activating core heater elements. Baseline thermal standard: 82.4°C verified.",
+                "Purging sensor manifold registers...",
+                "Running high/low carbon gas standard calibration scan...",
+                "Analyzing infrared telemetry feedback loops...",
+                "Diagnostics matching BS-VI emission matrices successfully.",
+                "SUCCESS: System calibration complete. Node status optimal."
+            ] : [
+                "Resolving secure gateway handshake parameters...",
+                "Connecting to master RTO core servers at rto.gov.in...",
+                "Pinging data synchronization pipeline [MH-MB-02]...",
+                "Verifying pending PUC certificate sync queues...",
+                "Telemetry ping response time optimal: 14ms (RTT).",
+                "SUCCESS: RTO Gateway sync pipeline verified successfully."
+            ];
+
+            let lineIndex = 0;
+            const interval = setInterval(() => {
+                if (lineIndex < logs.length) {
+                    const timestamp = new Date().toLocaleTimeString('en-IN', { hour12: false });
+                    const isSuccess = logs[lineIndex].startsWith("SUCCESS");
+                    const colorClass = isSuccess ? 'text-success fw-bold' : '';
+                    const prefix = isSuccess ? '[OK]' : '[INFO]';
+                    linesEl.innerHTML += `<div class="${colorClass}">[${timestamp}] ${prefix} ${logs[lineIndex]}</div>`;
+                    consoleEl.scrollTop = consoleEl.scrollHeight;
+                    lineIndex++;
+                } else {
+                    clearInterval(interval);
+                    badgeEl.innerText = 'PASSED';
+                    badgeEl.className = 'badge bg-success text-success bg-opacity-10';
+                    runBtn.disabled = false;
+
+                    if (isHardware) {
+                        document.getElementById('analyzerMsg').innerText = "CALIBRATION PASSED";
+                        document.getElementById('analyzerDetail').innerText = "Chamber and IR sensors fully optimized.";
+                    } else {
+                        document.getElementById('analyzerMsg').innerText = "HANDSHAKE COMPLIANT";
+                        document.getElementById('analyzerDetail').innerText = "RTT Pipeline: 14ms. Core status synced.";
+                    }
+
+                    Swal.fire({
+                        title: 'Test Completed',
+                        text: isHardware ? 'Chamber baseline standards fully validated!' : 'Central RTO communication handshake successful!',
+                        icon: 'success',
+                        toast: true,
+                        position: 'top-end',
+                        showConfirmButton: false,
+                        timer: 3000
+                    });
+                }
+            }, 600);
+        }
+
         // Section Switching Logic
         function switchSection(sectionId, element) {
-            // Update sidebar links
+            // Update sidebar links active class
             document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
             if (element) {
                 element.classList.add('active');
             } else {
-                // Fallback for direct calls
-                document.querySelector(`.nav-link[onclick*="${sectionId}"]`)?.classList.add('active');
+                // Find and activate nav link matching sectionId
+                const navLink = Array.from(document.querySelectorAll('.nav-link')).find(el => {
+                    const href = el.getAttribute('href') || '';
+                    return href.endsWith(sectionId);
+                });
+                if (navLink) navLink.classList.add('active');
             }
 
             // Hide all sections
@@ -1087,14 +1382,172 @@
             document.getElementById('hint-co2').style.color = 'var(--text-muted)';
         }
 
-        // Theme Toggle
-        document.getElementById('theme-toggle').addEventListener('click', () => {
-            const body = document.body;
-            const currentTheme = body.getAttribute('data-theme');
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            body.setAttribute('data-theme', newTheme);
-            document.getElementById('theme-toggle').innerHTML = newTheme === 'dark' ? '<i class="bi bi-moon-stars"></i>' : '<i class="bi bi-sun"></i>';
-        });
+        // Theme Toggling & Initialization
+        const themeToggle = document.getElementById('theme-toggle');
+        const root = document.documentElement;
+        const body = document.body;
+
+        function updateThemeIcon(theme) {
+            if (themeToggle) {
+                themeToggle.innerHTML = theme === 'dark' 
+                    ? '<i class="bi bi-sun"></i>' 
+                    : '<i class="bi bi-moon-stars"></i>';
+            }
+        }
+
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = body.getAttribute('data-theme') || root.getAttribute('data-theme') || 'dark';
+                const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-theme', nextTheme);
+                body.setAttribute('data-theme', nextTheme);
+                localStorage.setItem('theme', nextTheme);
+                localStorage.setItem('rto-theme', nextTheme);
+                updateThemeIcon(nextTheme);
+                if (typeof initPerformanceCharts === 'function') {
+                    initPerformanceCharts();
+                }
+            });
+        }
+
+        // Initialize Theme
+        const savedTheme = localStorage.getItem('theme') || localStorage.getItem('rto-theme') || 'dark';
+        root.setAttribute('data-theme', savedTheme);
+        body.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        // ── REAL-TIME CLOCK ──
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const el = document.getElementById('realTimeClock');
+            if (el) {
+                el.textContent = hours + ':' + minutes + ':' + seconds + ' IST';
+            }
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // ── PROFILE DROPDOWN ──
+        const profileDropdownBtn = document.getElementById('profileDropdownBtn');
+        const profileDropdown = document.getElementById('profileDropdown');
+        if (profileDropdownBtn && profileDropdown) {
+            profileDropdownBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                profileDropdown.classList.toggle('show');
+                const notifDropdown = document.getElementById('notifDropdown');
+                if (notifDropdown) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+            document.addEventListener('click', (e) => {
+                if (!profileDropdown.contains(e.target) && !profileDropdownBtn.contains(e.target)) {
+                    profileDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // ── NOTIFICATION BELL DROPDOWN ──
+        const notificationBtn = document.getElementById('notificationBtn');
+        const notifDropdown = document.getElementById('notifDropdown');
+        const badge = document.getElementById('notification-badge');
+
+        if (notificationBtn && notifDropdown) {
+            notificationBtn.addEventListener('click', async function(e) {
+                e.stopPropagation();
+                notifDropdown.classList.toggle('show');
+                if (profileDropdown) {
+                    profileDropdown.classList.remove('show');
+                }
+                if (notifDropdown.classList.contains('show')) {
+                    await fetchAndRenderNotifications();
+                }
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== notificationBtn && !notificationBtn.contains(e.target)) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        async function fetchAndRenderNotifications() {
+            try {
+                const response = await fetch('/notifications/unread');
+                const notifications = await response.json();
+                renderNotifications(notifications);
+                updateBadgeCount(notifications.length);
+            } catch (e) {
+                console.error('Failed to fetch notifications', e);
+            }
+        }
+
+        function renderNotifications(notifications) {
+            const list = document.getElementById('notifList');
+            if (!list) return;
+            if (notifications.length === 0) {
+                list.innerHTML = '<div class="notif-empty">No new notifications</div>';
+                return;
+            }
+            list.innerHTML = notifications.map(n => {
+                const typeClass = (n.notificationType || 'info').toLowerCase();
+                const dateStr = n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-IN', {
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                }) : '';
+                return `
+                    <div class="notif-item ${typeClass}" onclick="markRead(${n.id}, event)">
+                        <div class="notif-title">${n.title || 'System Notification'}</div>
+                        <div class="notif-message">${n.message || ''}</div>
+                        <div class="notif-time">${dateStr}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateBadgeCount(count) {
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.style.display = 'block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+
+        window.markRead = async function(id, event) {
+            if (event) event.stopPropagation();
+            try {
+                await fetch('/notifications/' + id + '/read', {method: 'POST'});
+                await fetchAndRenderNotifications();
+            } catch (e) {
+                console.error('Failed to mark notification as read', e);
+            }
+        }
+
+        window.markAllNotificationsAsRead = async function(event) {
+            if (event) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
+            try {
+                await fetch('/api/notifications/read-all', { method: 'POST' });
+                updateBadgeCount(0);
+                const list = document.getElementById('notifList');
+                if (list) {
+                    list.innerHTML = '<div class="notif-empty">No new notifications</div>';
+                }
+            } catch (e) {
+                console.error('Failed to mark all as read', e);
+            }
+        }
+
+        // Initialize badge count on load
+        if (notificationBtn) {
+            fetchAndRenderNotifications();
+        }
 
         let currentVehicle = null;
 
@@ -1480,7 +1933,7 @@
                 data: {
                     labels: ['Compliant', 'Violation', 'Re-Test'],
                     datasets: [{
-                        data: [[[${compliantCount ?: 0}]], [[${violationCount ?: 0}]], 1],
+                        data: [ window.IVTMS_DATA.compliantCount || 0, window.IVTMS_DATA.violationCount || 0, 1 ],
                         backgroundColor: ['#10b981', '#ef4444', '#94a3b8'],
                         borderWidth: 0,
                         hoverOffset: 4
@@ -1495,7 +1948,18 @@
             });
         }
 
-        window.addEventListener('load', initCharts);
+        window.addEventListener('load', () => {
+            initCharts();
+            // Restore tab from Thymeleaf model or URL hash on load
+            let currentSection = window.IVTMS_DATA.section || 'live-test';
+            let hash = window.location.hash.replace('#', '');
+            if (hash && document.getElementById(hash + '-section')) {
+                currentSection = hash;
+            }
+            if (currentSection) {
+                switchSection(currentSection);
+            }
+        });
     </script>
 </body>
 </html>

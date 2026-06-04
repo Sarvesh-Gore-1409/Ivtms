@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{citizen/layout :: head('Overview - Citizen Dashboard')}">
+</head>
+<body>
+    <div th:replace="~{citizen/sidebar :: sidebar}"></div>
+    <div class="main-wrapper">
+        <header th:replace="~{citizen/layout :: topbar}"></header>
+        <main class="content-area">
+            <h2 class="fw-800 mb-4">Welcome, <span th:text="${citizen.fullName}">John Doe</span></h2>
+            
+            <!-- Summary Cards -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-blue"><i class="bi bi-car-front"></i></div>
+                        <div>
+                            <h3 class="h4 fw-800 mb-0" th:text="${totalVehicles} ?: '0'">0</h3>
+                            <span class="text-muted smaller fw-bold uppercase">My Vehicles</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-green"><i class="bi bi-shield-check"></i></div>
+                        <div>
+                            <h3 class="h4 fw-800 mb-0" th:text="${activeInsurances} ?: '0'">0</h3>
+                            <span class="text-muted smaller fw-bold uppercase">Active Insurances</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-orange"><i class="bi bi-wind"></i></div>
+                        <div>
+                            <h3 class="h4 fw-800 mb-0" th:text="${validPucs} ?: '0'">0</h3>
+                            <span class="text-muted smaller fw-bold uppercase">Valid PUCs</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-purple"><i class="bi bi-patch-check"></i></div>
+                        <div>
+                            <h3 class="h4 fw-800 mb-0" th:text="${pendingApplications} ?: '0'">0</h3>
+                            <span class="text-muted smaller fw-bold uppercase">Pending Applications</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vehicle Fleet Status -->
+            <div class="glass-panel mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="h5 fw-800 mb-0">Vehicle Fleet Status</h2>
+                    <a th:href="@{/citizen/my-vehicles}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Registration</th>
+                                <th>Model</th>
+                                <th>Insurance</th>
+                                <th>PUC</th>
+                                <th>Tax</th>
+                                <th>Operational Status</th>
+                                <th class="text-end">Compliance Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="vehicle : ${vehicles}">
+                                <td class="fw-bold text-primary" th:text="${vehicle.registrationNumber}">MH-12-AB-1234</td>
+                                <td th:text="${vehicle.manufacturer + ' ' + vehicle.model}">Honda City</td>
+                                <td>
+                                    <span class="d-inline-flex align-items-center gap-1">
+                                        <i th:class="'bi ' + (${vehicle.insuranceStatus == 'Active' ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger'})"></i>
+                                        <span th:text="${vehicle.insuranceStatus}">Active</span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="d-inline-flex align-items-center gap-1">
+                                        <i th:class="'bi ' + (${vehicle.pucStatus == 'Valid' ? 'bi-check-circle-fill text-success' : (vehicle.pucStatus == 'Failed' ? 'bi-exclamation-circle-fill text-danger' : 'bi-x-circle-fill text-warning')})"></i>
+                                        <span th:text="${vehicle.pucStatus}">Valid</span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="d-inline-flex align-items-center gap-1">
+                                        <i th:class="'bi ' + (${vehicle.taxStatus == 'Paid' ? 'bi-check-circle-fill text-success' : 'bi-clock-history text-warning'})"></i>
+                                        <span th:text="${vehicle.taxStatus}">Paid</span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span th:class="'badge-pill ' + (${vehicle.operationalStatus == 'ACTIVE' || vehicle.operationalStatus == null ? 'badge-success' : 'badge-danger'})"
+                                          th:text="${vehicle.operationalStatus != null ? vehicle.operationalStatus : 'ACTIVE'}">ACTIVE</span>
+                                </td>
+                                <td class="text-end">
+                                    <span th:class="'badge-pill ' + (${vehicle.insuranceStatus == 'Active' and vehicle.pucStatus == 'Valid' and vehicle.taxStatus == 'Paid' ? 'badge-success' : 'badge-warning'})"
+                                          th:text="${vehicle.insuranceStatus == 'Active' and vehicle.pucStatus == 'Valid' and vehicle.taxStatus == 'Paid' ? 'Compliant' : 'Requires Action'}">Compliant</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(vehicles)}">
+                                <td colspan="7" class="text-center py-4 text-muted">No vehicles linked to your account.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Applications Table -->
+            <div class="glass-panel">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="h5 fw-800 mb-0">Recent Applications</h2>
+                    <a th:href="@{/citizen/applications}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>APP ID</th>
+                                <th>Type</th>
+                                <th>Vehicle</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <th:block th:each="app : ${recentApplications}">
+                                <tr th:attr="data-app-id=${app.appId}">
+                                    <td class="fw-bold" th:text="${app.appId}">APP-001</td>
+                                    <td th:text="${app.type}">New Registration</td>
+                                    <td th:text="${app.manufacturer + ' ' + app.vehicleModel}">Honda 2026</td>
+                                    <td th:text="${app.submittedAt != null ? #temporals.format(app.submittedAt, 'dd MMM yyyy') : 'N/A'}">02 Jun 2026</td>
+                                    <td>
+                                        <span th:text="${app.status}"
+                                              th:classappend="${app.status == 'APPROVED'} ? 
+                                                  'badge-success' : (${app.status == 'REJECTED'} ? 
+                                                  'badge-danger' : 'badge-warning')"
+                                              class="badge-pill">
+                                            PENDING
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <button th:if="${app.status == 'ACTION_REQUIRED'}" 
+                                                class="btn btn-sm btn-primary rounded-pill px-3"
+                                                th:onclick="'openResolveModal(' + ${app.id} + ')'">Resolve</button>
+                                        <button th:if="${app.status == 'REJECTED'}"
+                                                class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 me-1"
+                                                style="font-size: 0.75rem;"
+                                                th:attr="onclick='toggleRejectionReason(' + ${app.id} + ')'">
+                                            Why Rejected?
+                                        </button>
+                                        <a th:if="${app.status == 'REJECTED'}"
+                                           th:href="@{/citizen/applications/{id}/reapply(id=${app.id})}"
+                                           class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold"
+                                           style="font-size: 0.75rem;">
+                                            Reapply
+                                        </a>
+                                    </td>
+                                </tr>
+                                <!-- Expandable Info Box below the rejected row -->
+                                <tr th:if="${app.status == 'REJECTED'}" th:id="'rejection-reason-' + ${app.id}" class="rejection-info-row" style="display: none;">
+                                    <td colspan="6" class="py-2 px-3 border-0">
+                                        <div class="m-1 shadow-sm" style="border: 1px solid rgba(239, 68, 68, 0.2); border-left: 4px solid #ef4444; padding: 0.75rem 1rem; color: #fca5a5; font-size: 0.85rem; border-radius: 8px; background: rgba(239, 68, 68, 0.05); text-align: left;">
+                                            <i class="bi bi-exclamation-octagon-fill me-2 fs-6 text-danger"></i>
+                                            <strong>Rejected by:</strong> <span th:text="${app.rejectedByOfficer != null ? app.rejectedByOfficer : 'RTO Officer'}">Officer Sharma</span> on <span th:text="${app.rejectedAt != null ? #temporals.format(app.rejectedAt, 'dd MMM yyyy') + ' at ' + #temporals.format(app.rejectedAt, 'hh:mm a') : 'N/A'}">02 Jun 2026 at 3:45 PM</span> &mdash; <strong>Reason:</strong> <span th:text="${app.rejectionReason}">Insurance certificate appears invalid.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </th:block>
+                            <tr th:if="${#lists.isEmpty(recentApplications)}">
+                                <td colspan="6" class="text-center py-4 text-muted">No applications found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div th:replace="~{citizen/layout :: modals}"></div>
+    <th:block th:replace="~{citizen/layout :: scripts}"></th:block>
+</body>
+</html>

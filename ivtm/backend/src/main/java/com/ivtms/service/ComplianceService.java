@@ -8,12 +8,45 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.Collections;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.lang.management.ManagementFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@Transactional(readOnly = true)
 public class ComplianceService {
 
     private static final int EXPIRY_WARNING_DAYS = 30;
@@ -28,6 +61,8 @@ public class ComplianceService {
     @Autowired private AQIReadingRepository aqiRepository;
     @Autowired private NotificationService notificationService;
     @Autowired private AuditLogService auditLogService;
+    @Autowired private ComplianceCaseRepository complianceCaseRepository;
+    @Autowired private TaxRecordRepository taxRecordRepository;
 
     // ─────────────────────────────────────────────────────────────────────────
     // PUBLIC API
@@ -66,7 +101,8 @@ public class ComplianceService {
         long expiredPuc   = records.stream().filter(r -> "EXPIRED".equalsIgnoreCase(r.getPucStatus())
                                                       || "NON_COMPLIANT".equalsIgnoreCase(r.getPucStatus())).count();
         long pending      = records.stream().filter(r -> "PENDING_VERIFICATION".equalsIgnoreCase(r.getInsuranceStatus())
-                                                      || "PENDING_APPROVAL".equalsIgnoreCase(r.getApplicationStatus())).count();
+                                                      || "PENDING_APPROVAL".equalsIgnoreCase(r.getApplicationStatus())
+                                                      || "PENDING_REVIEW".equalsIgnoreCase(r.getApplicationStatus())).count();
         long fraud        = records.stream().filter(r -> r.getFraudStatus() != null
                                                       && !"NONE".equals(r.getFraudStatus())
                                                       && !"Resolved".equalsIgnoreCase(r.getFraudStatus())).count();
@@ -404,7 +440,8 @@ public class ComplianceService {
 
         // Under review
         if ("PENDING_VERIFICATION".equals(r.getInsuranceStatus())
-                || "PENDING_APPROVAL".equals(r.getApplicationStatus())) {
+                || "PENDING_APPROVAL".equals(r.getApplicationStatus())
+                || "PENDING_REVIEW".equals(r.getApplicationStatus())) {
             return "UNDER_REVIEW";
         }
 
@@ -437,5 +474,159 @@ public class ComplianceService {
         }
 
         return Map.of("success", true, "verifiedCount", count, "message", "Verified " + count + " vehicles with minor issues.");
+    }
+
+    @Transactional
+    public List<ComplianceCase> updateAndGetAllComplianceCases() {
+        List<Vehicle> vehicles = vehicleRepository.findAll();
+        List<InsurancePolicy> allPolicies = insuranceRepository.findAll();
+        List<PUCCertificate> allPucs = pucRepository.findAll();
+        List<TaxRecord> allTaxes = taxRecordRepository.findAll();
+
+        Map<Long, List<InsurancePolicy>> policyMap = allPolicies.stream()
+                .filter(p -> p.getVehicle() != null)
+                .collect(Collectors.groupingBy(p -> p.getVehicle().getId()));
+
+        Map<Long, List<PUCCertificate>> pucMap = allPucs.stream()
+                .filter(p -> p.getVehicle() != null)
+                .collect(Collectors.groupingBy(p -> p.getVehicle().getId()));
+
+        Map<Long, List<TaxRecord>> taxMap = allTaxes.stream()
+                .filter(p -> p.getVehicle() != null)
+                .collect(Collectors.groupingBy(p -> p.getVehicle().getId()));
+
+        List<ComplianceCase> cases = new ArrayList<>();
+        for (Vehicle v : vehicles) {
+            List<InsurancePolicy> policies = policyMap.getOrDefault(v.getId(), List.of());
+            List<PUCCertificate> pucs = pucMap.getOrDefault(v.getId(), List.of());
+            List<TaxRecord> taxes = taxMap.getOrDefault(v.getId(), List.of());
+
+            ComplianceCase compCase = computeComplianceForVehicle(v, policies, pucs, taxes);
+            cases.add(compCase);
+        }
+        return cases;
+    }
+
+    @Transactional
+    public ComplianceCase recomputeComplianceForVehicle(Long vehicleId) {
+        Vehicle v = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new RuntimeException("Vehicle not found: " + vehicleId));
+        List<InsurancePolicy> policies = insuranceRepository.findByVehicleId(v.getId());
+        List<PUCCertificate> pucs = pucRepository.findByVehicleId(v.getId());
+        List<TaxRecord> taxes = taxRecordRepository.findByVehicleId(v.getId());
+
+        return computeComplianceForVehicle(v, policies, pucs, taxes);
+    }
+
+    private ComplianceCase computeComplianceForVehicle(Vehicle v, List<InsurancePolicy> policies, List<PUCCertificate> pucs, List<TaxRecord> taxes) {
+        LocalDate today = LocalDate.now();
+
+        // 1. Insurance
+        String insStatus = "EXPIRED";
+        InsurancePolicy bestPolicy = policies.stream()
+                .filter(p -> p.getExpiryDate() != null)
+                .max(Comparator.comparing(InsurancePolicy::getExpiryDate))
+                .orElse(null);
+        if (bestPolicy != null) {
+            if ("VERIFIED".equalsIgnoreCase(bestPolicy.getStatus()) && bestPolicy.getExpiryDate().isAfter(today)) {
+                insStatus = "VALID";
+            } else if ("PENDING".equalsIgnoreCase(bestPolicy.getStatus()) || "PENDING_VERIFICATION".equalsIgnoreCase(bestPolicy.getStatus())) {
+                insStatus = "PENDING";
+            } else if ("REJECTED".equalsIgnoreCase(bestPolicy.getStatus())) {
+                insStatus = "REJECTED";
+            } else {
+                insStatus = "EXPIRED";
+            }
+        }
+
+        // 2. PUC
+        String pucStatus = "EXPIRED";
+        PUCCertificate latestPuc = pucs.stream()
+                .filter(c -> c.getTestDate() != null)
+                .max(Comparator.comparing(PUCCertificate::getTestDate))
+                .orElse(null);
+        if (latestPuc != null) {
+            if ("PASS".equalsIgnoreCase(latestPuc.getResult())) {
+                if (latestPuc.getExpiryDate() != null && latestPuc.getExpiryDate().isAfter(today)) {
+                    pucStatus = "VALID";
+                } else {
+                    pucStatus = "EXPIRED";
+                }
+            } else if ("FAIL".equalsIgnoreCase(latestPuc.getResult())) {
+                pucStatus = "FAIL";
+            } else {
+                pucStatus = "PENDING";
+            }
+        }
+
+        // 3. Tax
+        String taxStatus = "EXPIRED";
+        TaxRecord latestTax = taxes.stream()
+                .filter(t -> t.getValidUntil() != null)
+                .max(Comparator.comparing(TaxRecord::getValidUntil))
+                .orElse(null);
+        if (latestTax != null) {
+            if (latestTax.getValidUntil().isAfter(today)) {
+                taxStatus = "VALID";
+            } else {
+                taxStatus = "EXPIRED";
+            }
+        }
+
+        // 4. Fitness (VALID if vehicle age <= 15 years, else EXPIRED)
+        String fitnessStatus = "VALID";
+        if (v.getManufacturingYear() != null && (today.getYear() - v.getManufacturingYear()) > 15) {
+            fitnessStatus = "EXPIRED";
+        }
+
+        // Compute overall status and issues list
+        String overallStatus = "COMPLIANT";
+        List<String> issues = new ArrayList<>();
+
+        if (!"VALID".equals(insStatus)) {
+            issues.add("Insurance is " + insStatus);
+        }
+        if (!"VALID".equals(pucStatus)) {
+            issues.add("PUC is " + pucStatus);
+        }
+        if (!"VALID".equals(taxStatus)) {
+            issues.add("Tax is " + taxStatus);
+        }
+        if (!"VALID".equals(fitnessStatus)) {
+            issues.add("Fitness is " + fitnessStatus);
+        }
+
+        // Check for open/escalated fraud cases - if present, mark NON_COMPLIANT
+        List<FraudCase> fraudCases = fraudCaseRepository.findByVehicleNo(v.getRegistrationNumber());
+        boolean hasActiveFraud = fraudCases.stream()
+                .anyMatch(f -> "Open".equalsIgnoreCase(f.getStatus()) || "Escalated".equalsIgnoreCase(f.getStatus()));
+        if (hasActiveFraud) {
+            issues.add("Active Fraud Review Case");
+        }
+
+        if (hasActiveFraud || "FAIL".equals(pucStatus) || "REJECTED".equals(insStatus) || issues.size() > 1) {
+            overallStatus = "NON_COMPLIANT";
+        } else if (issues.size() == 1) {
+            overallStatus = "PARTIAL";
+        } else {
+            overallStatus = "COMPLIANT";
+        }
+
+        // Find or create ComplianceCase
+        ComplianceCase compCase = complianceCaseRepository.findByVehicleRegistrationNumber(v.getRegistrationNumber())
+                .orElse(new ComplianceCase());
+
+        compCase.setVehicleRegistrationNumber(v.getRegistrationNumber());
+        compCase.setVehicleId(v.getId());
+        compCase.setOwnerName(v.getOwner() != null ? v.getOwner().getFullName() : "N/A");
+        compCase.setInsuranceStatus(insStatus);
+        compCase.setPucStatus(pucStatus);
+        compCase.setTaxStatus(taxStatus);
+        compCase.setFitnessStatus(fitnessStatus);
+        compCase.setOverallStatus(overallStatus);
+        compCase.setLastChecked(LocalDateTime.now());
+        compCase.setOpenIssues(issues);
+
+        return complianceCaseRepository.save(compCase);
     }
 }

@@ -7,7 +7,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Entity
-@Table(name = "insurance_policies")
+@Table(name = "insurance_policies", indexes = {
+    @Index(name = "idx_ins_status", columnList = "status"),
+    @Index(name = "idx_ins_expiry", columnList = "expiry_date")
+})
 public class InsurancePolicy {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,7 +27,7 @@ public class InsurancePolicy {
     private String documentPath;
     private String status; // PENDING_VERIFICATION, VERIFIED, EXPIRED, REJECTED
     private String rejectionReason;
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "vehicle_id")
     private Vehicle vehicle;
     @OneToMany(mappedBy = "policy", cascade = CascadeType.ALL)
@@ -536,4 +539,16 @@ public class InsurancePolicy {
         this.vehicle = vehicle;
         this.claims = claims;
     }
+
+    public String getInsurerName() { return this.insuranceProvider; }
+    public void setInsurerName(String insurerName) { this.insuranceProvider = insurerName; }
+    public LocalDate getCoverageStartDate() { return this.startDate; }
+    public void setCoverageStartDate(LocalDate start) { this.startDate = start; }
+    public LocalDate getCoverageEndDate() { return this.expiryDate; }
+    public void setCoverageEndDate(LocalDate end) { this.expiryDate = end; }
+    public String getVerificationStatus() { return this.status; }
+    public void setVerificationStatus(String status) { this.status = status; }
+    public String getVehicleRegistrationNumber() { return this.vehicle != null ? this.vehicle.getRegistrationNumber() : "N/A"; }
+    public String getOwnerName() { return (this.vehicle != null && this.vehicle.getOwner() != null) ? this.vehicle.getOwner().getFullName() : "N/A"; }
+    public LocalDate getLastUpdated() { return LocalDate.now(); }
 }

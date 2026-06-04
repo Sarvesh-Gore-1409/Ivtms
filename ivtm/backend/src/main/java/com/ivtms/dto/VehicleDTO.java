@@ -32,6 +32,9 @@ public class VehicleDTO {
     private String taxStatus;
     private java.time.LocalDate insuranceExpiry;
     private java.time.LocalDate pucExpiry;
+    private String color;
+    private String operationalStatus;
+
 
 
     @java.lang.SuppressWarnings("all")
@@ -85,6 +88,9 @@ public class VehicleDTO {
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         private java.time.LocalDate pucExpiry;
+        private String color;
+        private String operationalStatus;
+
 
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
@@ -251,10 +257,20 @@ public class VehicleDTO {
             return this;
         }
 
+        public VehicleDTO.VehicleDTOBuilder color(final String color) {
+            this.color = color;
+            return this;
+        }
+
+        public VehicleDTO.VehicleDTOBuilder operationalStatus(final String operationalStatus) {
+            this.operationalStatus = operationalStatus;
+            return this;
+        }
+
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         public VehicleDTO build() {
-            return new VehicleDTO(this.id, this.registrationNumber, this.manufacturer, this.model, this.manufacturingYear, this.fuelType, this.ownerEmail, this.engineNumber, this.chassisNumber, this.ownerName, this.vehicleType, this.insuranceStatus, this.pucStatus, this.taxStatus, this.insuranceExpiry, this.pucExpiry);
+            return new VehicleDTO(this.id, this.registrationNumber, this.manufacturer, this.model, this.manufacturingYear, this.fuelType, this.ownerEmail, this.engineNumber, this.chassisNumber, this.ownerName, this.vehicleType, this.insuranceStatus, this.pucStatus, this.taxStatus, this.insuranceExpiry, this.pucExpiry, this.color, this.operationalStatus);
         }
 
         @java.lang.Override
@@ -367,6 +383,15 @@ public class VehicleDTO {
         return this.pucExpiry;
     }
 
+    public String getColor() {
+        return this.color;
+    }
+
+    public String getOperationalStatus() {
+        return this.operationalStatus;
+    }
+
+
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     public void setId(final Long id) {
@@ -462,6 +487,15 @@ public class VehicleDTO {
     public void setPucExpiry(final java.time.LocalDate pucExpiry) {
         this.pucExpiry = pucExpiry;
     }
+
+    public void setColor(final String color) {
+        this.color = color;
+    }
+
+    public void setOperationalStatus(final String operationalStatus) {
+        this.operationalStatus = operationalStatus;
+    }
+
 
     @java.lang.Override
     @java.lang.SuppressWarnings("all")
@@ -583,7 +617,7 @@ public class VehicleDTO {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public VehicleDTO(final Long id, final String registrationNumber, final String manufacturer, final String model, final Integer manufacturingYear, final String fuelType, final String ownerEmail, final String engineNumber, final String chassisNumber, final String ownerName, final String vehicleType, final String insuranceStatus, final String pucStatus, final String taxStatus, final java.time.LocalDate insuranceExpiry, final java.time.LocalDate pucExpiry) {
+    public VehicleDTO(final Long id, final String registrationNumber, final String manufacturer, final String model, final Integer manufacturingYear, final String fuelType, final String ownerEmail, final String engineNumber, final String chassisNumber, final String ownerName, final String vehicleType, final String insuranceStatus, final String pucStatus, final String taxStatus, final java.time.LocalDate insuranceExpiry, final java.time.LocalDate pucExpiry, final String color, final String operationalStatus) {
         this.id = id;
         this.registrationNumber = registrationNumber;
         this.manufacturer = manufacturer;
@@ -600,5 +634,7 @@ public class VehicleDTO {
         this.taxStatus = taxStatus;
         this.insuranceExpiry = insuranceExpiry;
         this.pucExpiry = pucExpiry;
+        this.color = color;
+        this.operationalStatus = operationalStatus;
     }
 }

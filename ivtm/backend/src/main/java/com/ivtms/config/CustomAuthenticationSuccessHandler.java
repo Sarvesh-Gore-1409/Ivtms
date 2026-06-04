@@ -26,6 +26,28 @@ import java.util.stream.Collectors;
 @Component
 public class CustomAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
+    private void handleResponse(HttpServletRequest request, HttpServletResponse response, boolean success, String targetUrl, String errorMessage, String errorCode) throws IOException {
+        String acceptHeader = request.getHeader("Accept");
+        boolean isAjax = acceptHeader != null && acceptHeader.contains("application/json");
+
+        if (isAjax) {
+            response.setContentType("application/json;charset=UTF-8");
+            if (success) {
+                response.setStatus(HttpServletResponse.SC_OK);
+                response.getWriter().write(String.format("{\"success\": true, \"redirectUrl\": \"%s\"}", targetUrl));
+            } else {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write(String.format("{\"success\": false, \"message\": \"%s\", \"errorCode\": \"%s\"}", errorMessage, errorCode));
+            }
+        } else {
+            if (success) {
+                response.sendRedirect(targetUrl);
+            } else {
+                response.sendRedirect(targetUrl); // Fallback url handles error params
+            }
+        }
+    }
+
     private static final Logger logger = LoggerFactory.getLogger(CustomAuthenticationSuccessHandler.class);
 
     private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
@@ -69,23 +91,23 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
             if (isAuthorized) {
                 String target = "/dashboard/" + RoleUtils.toPathSegment(canonicalSelected);
                 logger.info("Authorization successful for user '{}'. Redirecting to: {}", username, target);
-                response.sendRedirect(target);
+                handleResponse(request, response, true, target, null, null);
                 return;
             } else {
                 logger.warn("Authorization failed for user '{}'. Selected role '{}' does not match authorities {}.", 
                             username, selectedRole, authorities);
                 logoutHandler.logout(request, response, authentication);
-                response.sendRedirect("/login?roleMismatch=1");
+                handleResponse(request, response, false, "/login?roleMismatch=1", "The selected role does not match your account.", "INVALID_ROLE");
                 return;
             }
         } else {
             logger.warn("No role selected for user '{}'. Checking for default access.", username);
             if (authorities.contains("ROLE_CITIZEN") || authorities.contains("CITIZEN")) {
-                response.sendRedirect("/dashboard/user");
+                handleResponse(request, response, true, "/dashboard/user", null, null);
             } else {
                 logger.error("No selected role and no default citizen role for user '{}'. Denying access.", username);
                 logoutHandler.logout(request, response, authentication);
-                response.sendRedirect("/login?error=roleMissing");
+                handleResponse(request, response, false, "/login?error=roleMissing", "Please select a role before signing in.", "ROLE_MISSING");
             }
         }
     }

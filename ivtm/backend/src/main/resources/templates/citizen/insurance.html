@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{citizen/layout :: head('Insurance - Citizen Dashboard')}">
+</head>
+<body>
+    <div th:replace="~{citizen/sidebar :: sidebar}"></div>
+    <div class="main-wrapper">
+        <header th:replace="~{citizen/layout :: topbar}"></header>
+        <main class="content-area">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="fw-800 mb-1">Insurance Management</h2>
+                    <p class="text-muted small mb-0">Manage your vehicle insurance policies and claims</p>
+                </div>
+                <button class="btn btn-premium" data-bs-toggle="modal" data-bs-target="#addPolicyModal">
+                    <i class="bi bi-plus-lg me-2"></i>Add New Policy
+                </button>
+            </div>
+
+            <!-- Stats -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="stat-card justify-content-center text-center">
+                        <div>
+                            <div class="text-muted small fw-bold text-uppercase mb-2">Active Policies</div>
+                            <h3 class="h2 fw-800 text-success" th:text="${activePoliciesCount}">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card justify-content-center text-center">
+                        <div>
+                            <div class="text-muted small fw-bold text-uppercase mb-2">Expiring Soon</div>
+                            <h3 class="h2 fw-800 text-warning" th:text="${expiringSoonCount}">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card justify-content-center text-center">
+                        <div>
+                            <div class="text-muted small fw-bold text-uppercase mb-2">Total Premium Paid</div>
+                            <h3 class="h2 fw-800 text-primary">₹<span th:text="${#numbers.formatDecimal(totalPremiumPaid, 0, 'COMMA', 0, 'POINT')}">0</span></h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel">
+                <h4 class="fw-800 mb-4">Your Vehicle Policies</h4>
+                <div class="row g-4">
+                    <div class="col-lg-6" th:each="policy : ${policies}">
+                        <div class="policy-card p-4 rounded-4 border bg-white shadow-sm">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h5 class="fw-800 mb-0 text-primary" th:text="${policy.vehicleRegistration}">MH-12-AB-1234</h5>
+                                    <p class="text-muted small" th:text="${policy.vehicleInfo}">Honda City</p>
+                                </div>
+                                <span class="badge-pill" 
+                                      th:classappend="${policy.status == 'VERIFIED' ? 'status-active text-success bg-success bg-opacity-10' : (policy.status == 'EXPIRED' ? 'status-expired text-danger bg-danger bg-opacity-10' : (policy.status == 'REJECTED' ? 'status-rejected text-secondary bg-secondary bg-opacity-10' : 'status-pending text-warning bg-warning bg-opacity-10'))}" 
+                                      th:text="${policy.status}">Active</span>
+                            </div>
+                            
+                            <div class="row g-3 mb-4">
+                                <div class="col-6">
+                                    <label class="text-muted smaller fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Provider</label>
+                                    <span class="fw-bold" th:text="${policy.insuranceProvider}">HDFC ERGO</span>
+                                </div>
+                                <div class="col-6">
+                                    <label class="text-muted smaller fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Policy Type</label>
+                                    <span class="fw-bold" th:text="${policy.policyType}">Comprehensive</span>
+                                </div>
+                                <div class="col-6">
+                                    <label class="text-muted smaller fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Expiry Date</label>
+                                    <span th:class="'fw-bold ' + (${policy.expiryDate != null && policy.expiryDate.isBefore(T(java.time.LocalDate).now().plusDays(30)) ? 'text-danger' : ''})" 
+                                          th:text="${#temporals.format(policy.expiryDate, 'dd MMM yyyy')}">15 Jun 2024</span>
+                                </div>
+                                <div class="col-6">
+                                    <label class="text-muted smaller fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Days Left</label>
+                                    <span class="expiry-countdown text-danger fw-bold" 
+                                          th:if="${policy.expiryDate != null}"
+                                          th:with="days=${T(java.time.temporal.ChronoUnit).DAYS.between(T(java.time.LocalDate).now(), policy.expiryDate)}"
+                                          th:text="${days > 0 ? days + ' Days' : 'Expired'}">31 Days</span>
+                                    <span class="expiry-countdown text-muted fw-bold" th:if="${policy.expiryDate == null}">N/A</span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1" 
+                                        th:onclick="viewDetails([[${policy.policyNumber}]], [[${policy.insuranceProvider}]], [[${#temporals.format(policy.startDate, 'dd MMM yyyy')}]], [[${#temporals.format(policy.expiryDate, 'dd MMM yyyy')}]], [[${policy.premiumAmount}]], [[${policy.status}]], [[${policy.id}]])">View Details</button>
+                                <button class="btn btn-primary btn-sm rounded-pill flex-grow-1" th:if="${policy.status == 'EXPIRED' || (policy.expiryDate != null && policy.expiryDate.isBefore(T(java.time.LocalDate).now().plusDays(30)))}" th:onclick="renewNow([[${policy.vehicleRegistration}]])">Renew Now</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 text-center py-5" th:if="${#lists.isEmpty(policies)}">
+                        <div class="p-5 rounded-4 shadow-sm border bg-white">
+                            <i class="bi bi-shield-slash display-1 text-muted mb-4"></i>
+                            <h5 class="fw-800">No Insurance Policies Found</h5>
+                            <p class="text-muted">Upload your first insurance document to get started.</p>
+                            <button class="btn btn-premium mt-3" data-bs-toggle="modal" data-bs-target="#addPolicyModal">
+                                <i class="bi bi-plus-lg me-2"></i>Add Policy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Claims Section -->
+            <div class="glass-panel" th:if="${!#lists.isEmpty(policies)}">
+                <h4 class="fw-800 mb-4">Recent Claims</h4>
+                <div class="table-responsive">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Vehicle</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th class="text-end"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="claim : ${claims}">
+                                <td class="fw-bold text-primary" th:text="${claim.claimNumber}">CLM-12345</td>
+                                <td>
+                                    <div class="fw-bold" th:text="${claim.vehicleRegistration}">MH-12-AB-1234</div>
+                                    <div class="small text-muted" th:text="'Policy: ' + ${claim.policyNumber}">Policy: POL-123</div>
+                                </td>
+                                <td th:text="${#temporals.format(claim.claimDate, 'dd MMM yyyy')}">10 May 2024</td>
+                                <td class="fw-bold" th:text="'₹' + ${#numbers.formatDecimal(claim.claimAmount, 0, 'COMMA', 0, 'POINT')}">₹5,000</td>
+                                <td>
+                                    <span th:class="'badge-pill ' + (${claim.claimStatus == 'APPROVED' ? 'badge-success' : (claim.claimStatus == 'REJECTED' ? 'badge-danger' : 'badge-warning')})"
+                                          th:text="${claim.claimStatus}">Pending</span>
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-light btn-sm rounded-circle" th:onclick="Swal.fire('Claim Description', [[${claim.description}]], 'info')">
+                                        <i class="bi bi-info-circle"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(claims)}">
+                                <td colspan="6" class="text-center text-muted py-4 small">No recent claims history available.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Policy Modal -->
+    <div class="modal fade glass-modal" id="addPolicyModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 m-0">
+                <div class="modal-header border-0">
+                    <h5 class="fw-800">Add Insurance Policy</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="insuranceForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Vehicle</label>
+                            <select class="form-select rounded-4 p-3" id="vehicleReg" name="registrationNumber" required>
+                                <option value="" selected disabled>Select Vehicle</option>
+                                <th:block th:each="v : ${vehicles}">
+                                    <option th:value="${v.registrationNumber}" th:text="${v.registrationNumber}"></option>
+                                </th:block>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Insurance Provider</label>
+                            <input type="text" class="form-control rounded-4 p-3" id="provider" name="insuranceProvider" placeholder="e.g. LIC, HDFC ERGO, etc." required>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Policy Number</label>
+                                <input type="text" class="form-control rounded-4 p-3" id="policyNumber" name="policyNumber" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Policy Type</label>
+                                <select class="form-select rounded-4 p-3" id="policyType" name="policyType">
+                                    <option>Comprehensive</option>
+                                    <option>Third Party</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Start Date</label>
+                                <input type="date" class="form-control rounded-4 p-3" id="startDate" name="startDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Expiry Date</label>
+                                <input type="date" class="form-control rounded-4 p-3" id="expiryDate" name="expiryDate" required>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Premium Amount</label>
+                                <input type="number" class="form-control rounded-4 p-3" id="premium" name="premiumAmount" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Coverage (Sum Insured)</label>
+                                <input type="number" class="form-control rounded-4 p-3" id="coverage" name="coverageAmount">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Upload Document (PDF/Image)</label>
+                            <input type="file" class="form-control rounded-4 p-3" id="policyFile" name="file" accept=".pdf,image/*" required>
+                        </div>
+                        <button type="button" class="btn btn-premium w-100" id="submitBtn" onclick="submitPolicy()">
+                            <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                            Submit for Verification
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{citizen/layout :: modals}"></div>
+    <th:block th:replace="~{citizen/layout :: scripts}"></th:block>
+
+    <!-- Specific insurance scripts -->
+    <script>
+        async function submitPolicy() {
+            const form = document.getElementById('insuranceForm');
+            const btn = document.getElementById('submitBtn');
+            const spinner = btn.querySelector('.spinner-border');
+            
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const registrationNumber = document.getElementById('vehicleReg').value;
+            const formData = new FormData();
+            
+            const policyData = {
+                policyNumber: document.getElementById('policyNumber').value,
+                policyType: document.getElementById('policyType').value,
+                insuranceProvider: document.getElementById('provider').value,
+                startDate: document.getElementById('startDate').value,
+                expiryDate: document.getElementById('expiryDate').value,
+                premiumAmount: parseFloat(document.getElementById('premium').value),
+                coverageAmount: parseFloat(document.getElementById('coverage').value || 0)
+            };
+
+            formData.append('policy', new Blob([JSON.stringify(policyData)], { type: 'application/json' }));
+            formData.append('file', document.getElementById('policyFile').files[0]);
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+
+            try {
+                const response = await fetch(`/api/insurance/policy/` + registrationNumber, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: 'Insurance policy uploaded and sent for verification.',
+                        icon: 'success',
+                        confirmButtonColor: '#2563eb'
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    const error = await response.text();
+                    throw new Error(error || 'Failed to upload policy');
+                }
+            } catch (error) {
+                Swal.fire({
+                    title: 'Error',
+                    text: error.message,
+                    icon: 'error',
+                    confirmButtonColor: '#2563eb'
+                });
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        }
+
+        function viewDetails(num, provider, start, expiry, premium, status) {
+            Swal.fire({
+                title: 'Policy Details',
+                html: `
+                    <div class="text-start p-3 bg-light rounded-4">
+                        <div class="mb-2"><strong>Policy No:</strong> <span class="text-primary">${num}</span></div>
+                        <div class="mb-2"><strong>Provider:</strong> ${provider}</div>
+                        <div class="mb-2"><strong>Validity:</strong> ${start} to ${expiry}</div>
+                        <div class="mb-2"><strong>Premium:</strong> ₹${premium}</div>
+                        <div class="mb-3"><strong>Status:</strong> <span class="badge rounded-pill ${status === 'VERIFIED' ? 'bg-success' : 'bg-warning'}">${status}</span></div>
+                        <button class="btn btn-sm btn-outline-primary w-100 rounded-pill" onclick="downloadPolicy('${num}')">
+                            <i class="bi bi-download me-2"></i>Download Policy PDF
+                        </button>
+                    </div>
+                `,
+                confirmButtonColor: '#2563eb',
+                confirmButtonText: 'Close'
+            });
+        }
+
+        function downloadPolicy(num) {
+            window.location.href = `/api/insurance/download/` + num;
+        }
+
+        function renewNow(reg) {
+            document.getElementById('vehicleReg').value = reg;
+            const modal = new bootstrap.Modal(document.getElementById('addPolicyModal'));
+            modal.show();
+        }
+    </script>
+</body>
+</html>

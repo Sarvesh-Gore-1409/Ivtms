@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Confirmed - IVTMS</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --bg-body: #020617;
+            --bg-card: #0f172a;
+            --border-color: #334155;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --primary-accent: #3b82f6;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+            padding: 0;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+        }
+
+        /* Glass Navbar */
+        .glass-navbar {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 0.8rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.4rem;
+            color: var(--text-main) !important;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .navbar-brand i {
+            color: var(--primary-accent);
+        }
+
+        /* Confirmation Card */
+        .confirm-card {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 3rem;
+            margin-top: 4rem;
+            margin-bottom: 4rem;
+            text-align: center;
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            color: var(--success-color);
+            background: rgba(16, 185, 129, 0.1);
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem auto;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            animation: pulse 2s infinite;
+        }
+
+        .app-id-banner {
+            background: rgba(2, 6, 23, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary-accent);
+            margin: 1.5rem 0;
+            display: inline-block;
+            letter-spacing: 1px;
+        }
+
+        .data-grid {
+            text-align: left;
+            background: rgba(2, 6, 23, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.9rem;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .data-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .data-value {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .btn-dashboard {
+            background: linear-gradient(135deg, var(--primary-accent) 0%, #2563eb 100%);
+            border: none;
+            color: white;
+            font-weight: 700;
+            font-size: 0.95rem;
+            padding: 0.8rem 2rem;
+            border-radius: 30px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-dashboard:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(59, 130, 246, 0.4);
+            color: white;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+            }
+            70% {
+                box-shadow: 0 0 0 15px rgba(16, 185, 129, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Glass Navbar -->
+    <nav class="navbar navbar-expand-lg glass-navbar">
+        <div class="container">
+            <a class="navbar-brand" th:href="${user.role.contains('RTO') || user.role.contains('ADMIN') ? '/dashboard/rto' : '/dashboard/user'}">
+                <i class="bi bi-shield-check"></i>
+                <span>IVTMS Console</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Content Container -->
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-7">
+                <div class="confirm-card">
+                    
+                    <div class="success-icon">
+                        <i class="bi bi-check-lg"></i>
+                    </div>
+
+                    <h2 class="fw-extrabold mb-1">Application Submitted!</h2>
+                    <p class="text-muted">The registration has been successfully persisted in the RTO ledger.</p>
+
+                    <div>
+                        <span class="app-id-banner" th:text="${app.appId}">APP-1700000000000</span>
+                    </div>
+
+                    <!-- Application Details Grid -->
+                    <div class="data-grid">
+                        <div class="data-row">
+                            <span class="data-label">Applicant Name</span>
+                            <span class="data-value" th:text="${app.applicantName}">Sarvesh Gore</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Manufacturer & Model</span>
+                            <span class="data-value" th:text="${app.manufacturer + ' ' + app.vehicleModel}">Tata Nexon EV</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Chassis Number</span>
+                            <span class="data-value font-monospace" th:text="${app.chassisNumber}">MAT123456N789012</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Current Status</span>
+                            <span class="data-value">
+                                <span class="badge bg-warning text-dark px-3 py-1.5 rounded-pill" th:text="${app.status}">PENDING_REVIEW</span>
+                            </span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">AI Fraud Risk Index</span>
+                            <span class="data-value">
+                                <span class="fw-bold" th:classappend="${app.fraudRiskScore > 50 ? 'text-danger' : (app.fraudRiskScore > 25 ? 'text-warning' : 'text-success')}"
+                                      th:text="${app.fraudRiskScore + '% Risk Score'}">12% Risk Score</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <a th:href="${user.role.contains('RTO') || user.role.contains('ADMIN') ? '/dashboard/rto' : '/dashboard/user'}" class="btn btn-dashboard">
+                            <i class="bi bi-grid-1x2-fill"></i> Return to RTO Dashboard
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

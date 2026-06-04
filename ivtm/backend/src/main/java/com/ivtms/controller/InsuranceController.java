@@ -52,6 +52,12 @@ public class InsuranceController {
         return ResponseEntity.ok(insuranceService.verifyPolicy(policyId, approve, reason));
     }
 
+    @PostMapping("/flag/{policyId}")
+    public ResponseEntity<InsuranceDTO> flagPolicy(@PathVariable Long policyId, @RequestBody java.util.Map<String, Object> payload) {
+        String reason = (String) payload.get("reason");
+        return ResponseEntity.ok(insuranceService.flagPolicy(policyId, reason));
+    }
+
     @PostMapping("/claim/{policyNumber}")
     public ResponseEntity<ClaimDTO> fileClaim(@PathVariable String policyNumber, @Valid @RequestBody ClaimDTO claim) {
         return ResponseEntity.ok(insuranceService.fileClaim(policyNumber, claim));

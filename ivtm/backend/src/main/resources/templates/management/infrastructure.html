@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Infrastructure Overview')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: admin_sidebar('infrastructure')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-diagram-3 me-2 text-primary"></i>Infrastructure Topography</h1>
+                    <p class="text-muted mb-0 small">Overview of database connectivity and physical resource allocations.</p>
+                </div>
+            </div>
+
+            <!-- Resource Cards -->
+            <div class="row g-4 mb-4">
+                <!-- DB Status -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card p-4">
+                        <div class="d-flex align-items-center justify-content-between w-100">
+                            <div>
+                                <span class="text-muted small fw-semibold d-block">Database Status</span>
+                                <h4 class="fw-bold mb-0 text-success mt-1" th:text="${dbStatus}">CONNECTED</h4>
+                            </div>
+                            <span class="badge rounded-circle bg-success p-2" style="width: 12px; height: 12px;"></span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Uptime -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card p-4">
+                        <div class="d-flex align-items-center justify-content-between w-100">
+                            <div>
+                                <span class="text-muted small fw-semibold d-block">Server Uptime</span>
+                                <h4 class="fw-bold mb-0 text-white mt-1" th:text="${(serverUptime / 1000 / 3600) + ' hrs ' + ((serverUptime / 1000 % 3600) / 60) + ' mins'}">0 hrs 15 mins</h4>
+                            </div>
+                            <i class="bi bi-clock-history fs-4 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+                <!-- CPU Cores -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card p-4">
+                        <div class="d-flex align-items-center justify-content-between w-100">
+                            <div>
+                                <span class="text-muted small fw-semibold d-block">CPU Processors</span>
+                                <h4 class="fw-bold mb-0 text-white mt-1" th:text="${availableProcessors + ' Cores'}">8 Cores</h4>
+                            </div>
+                            <i class="bi bi-cpu fs-4 text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+                <!-- Memory Health -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card p-4">
+                        <div class="d-flex align-items-center justify-content-between w-100">
+                            <div>
+                                <span class="text-muted small fw-semibold d-block">Memory Allocation</span>
+                                <h4 class="fw-bold mb-0 text-white mt-1" th:text="${usedMemory + ' / ' + totalMemory + ' MB'}">512 MB</h4>
+                            </div>
+                            <span class="badge rounded-circle p-2" 
+                                  th:classappend="${(usedMemory * 100 / totalMemory) >= 85 ? 'bg-danger' : ((usedMemory * 100 / totalMemory) >= 60 ? 'bg-warning' : 'bg-success')}" 
+                                  style="width: 12px; height: 12px;"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health Gauges and Systems Panel -->
+            <div class="glass-panel p-4">
+                <h5 class="fw-bold mb-4 text-white"><i class="bi bi-speedometer2 me-2 text-primary"></i>System Resource Indicators</h5>
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="stat-card p-3 d-flex flex-column align-items-stretch">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white small fw-bold">Total Memory</span>
+                                <span class="text-muted small" th:text="${totalMemory + ' MB'}">1024 MB</span>
+                            </div>
+                            <div class="progress bg-dark" style="height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: 100%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card p-3 d-flex flex-column align-items-stretch">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white small fw-bold">Used Memory</span>
+                                <span class="text-muted small" th:text="${usedMemory + ' MB'}">512 MB</span>
+                            </div>
+                            <div class="progress bg-dark" style="height: 8px;">
+                                <div class="progress-bar" 
+                                     th:classappend="${(usedMemory * 100 / totalMemory) >= 85 ? 'bg-danger' : ((usedMemory * 100 / totalMemory) >= 60 ? 'bg-warning' : 'bg-success')}"
+                                     th:style="'width: ' + ${usedMemory * 100 / totalMemory} + '%;'"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card p-3 d-flex flex-column align-items-stretch">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white small fw-bold">Free Memory</span>
+                                <span class="text-muted small" th:text="${freeMemory + ' MB'}">512 MB</span>
+                            </div>
+                            <div class="progress bg-dark" style="height: 8px;">
+                                <div class="progress-bar bg-success" th:style="'width: ' + ${freeMemory * 100 / totalMemory} + '%;'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

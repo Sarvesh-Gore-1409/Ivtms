@@ -10,11 +10,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/settings")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'RTO')")
 public class SettingsController {
 
     @Autowired
     private SettingsService settingsService;
+
+    @Autowired
+    private com.ivtms.service.AuditLogService auditLogService;
 
     @GetMapping
     public ResponseEntity<Map<String, String>> getSettings() {
@@ -22,8 +25,11 @@ public class SettingsController {
     }
 
     @PutMapping("/update")
-    public ResponseEntity<?> updateSettings(@RequestBody Map<String, String> settings) {
+    public ResponseEntity<?> updateSettings(@RequestBody Map<String, String> settings, java.security.Principal principal, jakarta.servlet.http.HttpServletRequest request) {
         settingsService.updateSettings(settings);
+        String username = principal != null ? principal.getName() : "anonymous";
+        String ip = request != null ? request.getRemoteAddr() : "127.0.0.1";
+        auditLogService.log(username, "UPDATE", "SystemSettings", "SUCCESS", ip, "System settings updated successfully: " + settings.keySet());
         return ResponseEntity.ok(Map.of("message", "Settings updated successfully"));
     }
 }

@@ -71,6 +71,31 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", "User " + email + " added successfully"));
     }
 
+    @PostMapping("/update")
+    public ResponseEntity<?> updateUser(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email");
+        if (email == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Email is required"));
+        }
+        Optional<User> userOpt = userRepository.findByEmail(email);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            if (payload.containsKey("fullName")) {
+                user.setFullName(payload.get("fullName"));
+            }
+            if (payload.containsKey("role")) {
+                user.setRole(normalizeRole(payload.get("role")));
+            }
+            if (payload.containsKey("status")) {
+                user.setStatus(payload.get("status"));
+            }
+            userRepository.save(user);
+            return ResponseEntity.ok(Map.of("message", "User " + email + " updated successfully."));
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+
     private String normalizeRole(String role) {
         if (role == null || role.isBlank()) {
             return "CITIZEN";

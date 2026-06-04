@@ -7,12 +7,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "documents")
+@Table(name = "documents", indexes = {
+    @Index(name = "idx_doc_status", columnList = "status"),
+    @Index(name = "idx_doc_expiry", columnList = "expiryDate")
+})
 public class Document {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
     private User owner;
     // Optional: Only set if the document is linked to a specific vehicle
@@ -37,10 +40,30 @@ public class Document {
     private String remarks;
     private boolean isActive;
 
+    @Column(name = "application_id")
+    private Long applicationId;
+    @Column(name = "file_name")
+    private String fileName;
+    @Column(name = "file_size")
+    private Long fileSize;
+    @Column(name = "uploaded_at")
+    private LocalDateTime uploadedAt;
+    @Column(name = "verified_by_officer")
+    private String verifiedByOfficer;
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
+    @Column(name = "rejection_reason")
+    private String rejectionReason;
+    @Column(name = "file_path")
+    private String filePath;
+
     @PrePersist
     protected void onCreate() {
         if (uploadDate == null) {
             uploadDate = LocalDateTime.now();
+        }
+        if (uploadedAt == null) {
+            uploadedAt = LocalDateTime.now();
         }
     }
 
@@ -447,6 +470,47 @@ public class Document {
     public void setActive(final boolean isActive) {
         this.isActive = isActive;
     }
+
+    public Long getApplicationId() { return this.applicationId; }
+    public void setApplicationId(Long applicationId) { this.applicationId = applicationId; }
+    
+    public String getFileName() { return this.fileName; }
+    public void setFileName(String fileName) { this.fileName = fileName; }
+    
+    public Long getFileSize() { return this.fileSize; }
+    public void setFileSize(Long fileSize) { this.fileSize = fileSize; }
+    
+    public LocalDateTime getUploadedAt() { return this.uploadedAt; }
+    public void setUploadedAt(LocalDateTime uploadedAt) { this.uploadedAt = uploadedAt; }
+    
+    public String getVerifiedByOfficer() { return this.verifiedByOfficer; }
+    public void setVerifiedByOfficer(String verifiedByOfficer) { this.verifiedByOfficer = verifiedByOfficer; }
+    
+    public LocalDateTime getVerifiedAt() { return this.verifiedAt; }
+    public void setVerifiedAt(LocalDateTime verifiedAt) { this.verifiedAt = verifiedAt; }
+    
+    public String getRejectionReason() { return this.rejectionReason; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+
+    public String getFilePath() {
+        if (this.filePath != null && !this.filePath.isEmpty()) {
+            return this.filePath;
+        }
+        if (this.fileUrl == null) {
+            return null;
+        }
+        java.nio.file.Path p1 = java.nio.file.Paths.get("uploads/documents").resolve(this.fileUrl);
+        if (java.nio.file.Files.exists(p1)) {
+            return p1.toString();
+        }
+        java.nio.file.Path p2 = java.nio.file.Paths.get("uploads").resolve(this.fileUrl);
+        if (java.nio.file.Files.exists(p2)) {
+            return p2.toString();
+        }
+        return p1.toString();
+    }
+
+    public void setFilePath(String filePath) { this.filePath = filePath; }
 
     @java.lang.Override
     @java.lang.SuppressWarnings("all")

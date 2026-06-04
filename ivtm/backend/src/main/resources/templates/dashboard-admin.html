@@ -3,553 +3,734 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Super Admin Console - IVTMS</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <title>Super Admin Console | IVTMS</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         :root {
-            --admin-primary: #6366f1;
-            --admin-secondary: #a855f7;
-            --admin-accent: #f43f5e;
-            --admin-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-            --glass-bg: rgba(255, 255, 255, 0.7);
+            --primary-blue: #2563eb;
+            --primary-accent: #3b82f6;
+            --primary-glow: rgba(37, 99, 235, 0.15);
+            --bg-body: #f1f5f9;
+            --bg-sidebar: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --sidebar-text: #64748b;
+            --sidebar-hover: #f8fafc;
+            --sidebar-active: #2563eb;
+            --card-bg: rgba(255, 255, 255, 0.8);
+            --border-color: rgba(226, 232, 240, 0.8);
             --glass-border: rgba(255, 255, 255, 0.4);
-            --card-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
-            --sidebar-width: 280px;
-            --transition-speed: 0.4s;
+            
+            --success-color: #10b981;
+            --success-bg: #d1fae5;
+            --warning-color: #f59e0b;
+            --warning-bg: #fef3c7;
+            --danger-color: #ef4444;
+            --danger-bg: #fee2e2;
+            --info-color: #3b82f6;
+            --info-bg: #dbeafe;
+            --shadow-soft: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
         }
 
         [data-theme="dark"] {
-            --glass-bg: rgba(15, 23, 42, 0.6);
-            --glass-border: rgba(255, 255, 255, 0.08);
-            --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            --bg-body: #0f172a;
+            --bg-sidebar: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card-bg: rgba(30, 41, 59, 0.8);
+            --border-color: rgba(51, 65, 85, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.05);
         }
 
         body {
             font-family: 'Inter', sans-serif;
-            background: #f8fafc;
+            background: var(--bg-body);
+            background-image: radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.05) 0px, transparent 50%),
+                              radial-gradient(at 50% 0%, rgba(139, 92, 246, 0.05) 0px, transparent 50%);
+            color: var(--text-main);
             min-height: 100vh;
+            display: flex;
+            margin: 0;
             overflow-x: hidden;
         }
 
-        [data-theme="dark"] body {
-            background: radial-gradient(circle at top right, #1e1b4b, #020617);
-            color: #f1f5f9;
-        }
-
-        .glass-sidebar {
-            background: var(--glass-bg);
-            backdrop-filter: blur(16px) saturate(180%);
-            border-right: 1px solid var(--glass-border);
-            width: var(--sidebar-width);
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-sidebar);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; bottom: 0; left: 0;
             z-index: 1000;
-            transition: transform var(--transition-speed) cubic-bezier(0.4, 0, 0.2, 1);
+            border-right: 1px solid var(--border-color);
         }
 
-        .nav-link-custom {
-            padding: 12px 20px;
-            margin: 6px 16px;
-            border-radius: 14px;
-            color: #94a3b8;
-            text-decoration: none;
+        .sidebar-header {
+            padding: 2rem 1.5rem;
             display: flex;
             align-items: center;
-            gap: 14px;
-            font-weight: 500;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 1px solid transparent;
+            gap: 12px;
         }
 
-        .nav-link-custom:hover {
-            background: rgba(99, 102, 241, 0.1);
-            color: var(--admin-primary);
-            transform: translateX(5px);
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: var(--primary-blue);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; color: white;
+            box-shadow: 0 4px 12px var(--primary-glow);
         }
 
-        .nav-link-custom.active {
-            background: var(--admin-gradient);
+        .sidebar-brand-name { font-weight: 800; font-size: 1.25rem; color: var(--text-main); margin: 0; }
+        .sidebar-brand-sub { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+
+        .sidebar-menu { flex: 1; padding: 1rem 0; }
+        .nav-label { padding: 0.5rem 2rem; font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .nav-item { margin: 4px 16px; }
+        .nav-link {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; color: var(--sidebar-text);
+            text-decoration: none; border-radius: 14px;
+            font-size: 0.95rem; font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-link:hover { background: var(--sidebar-hover); color: var(--primary-blue); }
+        .nav-link.active {
+            background: var(--primary-blue);
             color: white !important;
-            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 16px var(--primary-glow);
+        }
+
+        /* Main Content */
+        .main-wrapper { flex: 1; margin-left: 280px; }
+        
+        .topbar {
+            height: 80px; background: transparent;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2.5rem;
+        }
+
+        .content-area { padding: 0 2.5rem 2.5rem; }
+        
+        /* Glass Panels */
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 2rem;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 2rem;
         }
 
         .stat-card {
-            background: var(--glass-bg);
+            background: var(--card-bg);
             backdrop-filter: blur(12px);
             border: 1px solid var(--glass-border);
-            border-radius: 24px;
-            padding: 28px;
-            box-shadow: var(--card-shadow);
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
+            border-radius: 20px; padding: 1.5rem;
+            box-shadow: var(--shadow-soft);
+            display: flex; align-items: center; gap: 1.25rem;
+        }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-glow); }
+        .stat-icon { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        
+        .icon-blue { background: rgba(59, 130, 246, 0.1); color: var(--primary-accent); }
+        .icon-green { background: rgba(16, 185, 129, 0.1); color: var(--success-color); }
+        .icon-orange { background: rgba(245, 158, 11, 0.1); color: var(--warning-color); }
+        .icon-purple { background: rgba(139, 92, 246, 0.1); color: #8b5cf6; }
+        .icon-red { background: rgba(239, 68, 68, 0.1); color: var(--danger-color); }
+        .icon-teal { background: rgba(20, 184, 166, 0.1); color: #14b8a6; }
+
+        /* Tables */
+        .modern-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .modern-table th {
+            padding: 1rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--text-muted); border-bottom: 1px solid var(--border-color); font-weight: 700;
+        }
+        .modern-table td { padding: 1.25rem 1rem; vertical-align: middle; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+        .modern-table tr:hover { background: rgba(59, 130, 246, 0.02); }
+
+        .badge-pill { padding: 4px 12px; border-radius: 99px; font-size: 0.7rem; font-weight: 700; }
+        .badge-success { background: var(--success-bg); color: var(--success-color); }
+        .badge-warning { background: var(--warning-bg); color: var(--warning-color); }
+        .badge-danger { background: var(--danger-bg); color: var(--danger-color); }
+        .badge-info { background: var(--info-bg); color: var(--info-color); }
+
+        /* Form Controls */
+        .form-control, .form-select {
+            background: var(--bg-body); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 0.75rem 1rem; color: var(--text-main);
+        }
+        .form-control:focus { border-color: var(--primary-accent); box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+
+        .btn-premium {
+            background: linear-gradient(135deg, var(--primary-accent), var(--primary-blue));
+            color: white; border: none; border-radius: 12px; padding: 0.75rem 1.5rem;
+            font-weight: 700; transition: all 0.2s;
+        }
+        .btn-premium:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3); }
+
+        .avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-accent), var(--primary-blue));
+            color: white; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 1rem;
         }
 
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 4px;
-            background: var(--admin-gradient);
-            opacity: 0;
-            transition: opacity 0.3s;
+        /* Section Visibility */
+        .section-content { display: none; animation: fadeIn 0.4s ease-out; }
+        .section-content.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
-        .stat-card:hover {
-            transform: translateY(-8px) scale(1.02);
-        }
-
-        .stat-card:hover::before {
-            opacity: 1;
-        }
-
-        .dashboard-section {
-            opacity: 0;
-            transform: translateY(20px);
-            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-            display: none;
-        }
-
-        .dashboard-section.active-section {
-            display: block;
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .log-line {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85rem;
-            padding: 4px 10px;
-            border-radius: 8px;
-            margin-bottom: 4px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--glass-border);
-        }
-
-        .pulse-indicator {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #10b981;
-            display: inline-block;
-            box-shadow: 0 0 0 rgba(16, 185, 129, 0.4);
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-
-        .glass-card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(12px) saturate(180%);
-            border: 1px solid var(--glass-border);
-            border-radius: 20px;
-            box-shadow: var(--card-shadow);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .glass-card:hover {
-            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.15);
-        }
-
-        [data-theme="dark"] .glass-card:hover {
-            box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.6);
-        }
-
-        /* Premium Form Elements in Glass Cards */
-        .glass-card .form-control, 
-        .glass-card .form-select {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--glass-border);
-            color: inherit;
-            border-radius: 12px;
-            padding: 10px 16px;
-            transition: all 0.3s;
-        }
-
-        .glass-card .form-control:focus, 
-        .glass-card .form-select:focus {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: var(--admin-primary);
-            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
-            color: inherit;
-        }
-
-        .glass-card .input-group-text {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--glass-border);
-            border-right: none;
-            color: var(--admin-primary);
-            border-radius: 12px 0 0 12px;
-        }
-
-        .glass-card .input-group .form-control {
-            border-left: none;
-            border-radius: 0 12px 12px 0;
-        }
-
-        .glass-card .btn-primary {
-            background: var(--admin-gradient);
-            border: none;
-            padding: 10px 24px;
-            border-radius: 12px;
-            font-weight: 600;
-            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
-            transition: all 0.3s;
-        }
-
-        .glass-card .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
-        }
-
-        .theme-btn {
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            color: #94a3b8;
-            transition: all 0.3s;
-        }
-
-        .theme-btn:hover {
-            background: var(--admin-gradient);
-            color: white;
-            border-color: transparent;
-        }
-
-        /* Modal Glassmorphism */
-        .modal-content {
-            background: var(--glass-bg);
-            backdrop-filter: blur(16px) saturate(180%);
-            border: 1px solid var(--glass-border);
-            border-radius: 24px;
-            box-shadow: var(--card-shadow);
-            color: inherit;
-        }
-
-        .modal-header {
-            border-bottom: 1px solid var(--glass-border);
-            padding: 1.5rem 2rem;
-        }
-
-        .modal-footer {
-            border-top: 1px solid var(--glass-border);
-            padding: 1.5rem 2rem;
-        }
-
-        .modal-body {
-            padding: 2rem;
-        }
-
-        .modal .form-control, .modal .form-select {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--glass-border);
-            color: inherit;
-            border-radius: 12px;
-            padding: 10px 16px;
-        }
-
-        [data-theme="dark"] .modal-content {
-            background: rgba(15, 23, 42, 0.8);
-        }
     </style>
 </head>
-<body th:data-theme="${session.theme ?: 'dark'}">
+<body data-theme="light">
 
-<div class="wrapper d-flex">
     <!-- Sidebar -->
-    <aside class="glass-sidebar h-100 sticky-top d-flex flex-column py-4">
-        <div class="px-4 mb-5">
-            <div class="d-flex align-items-center gap-2">
-                <div class="bg-primary p-2 rounded-3 text-white">
-                    <i class="bi bi-terminal-fill fs-4"></i>
-                </div>
-                <div>
-                    <h5 class="mb-0 fw-bold">IVTMS</h5>
-                    <small class="text-muted">Super Admin</small>
-                </div>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-icon"><i class="bi bi-shield-lock"></i></div>
+            <div>
+                <h5 class="sidebar-brand-name">IVTMS</h5>
+                <div class="sidebar-brand-sub">Super Admin</div>
             </div>
         </div>
 
-        <nav class="flex-grow-1">
-            <a href="#" class="nav-link-custom active" onclick="showSection('section-overview', this)">
-                <i class="bi bi-grid-1x2"></i> Overview
-            </a>
-            <a href="#" class="nav-link-custom" onclick="showSection('section-users', this)">
-                <i class="bi bi-people"></i> User Directory
-            </a>
-            <a href="#" class="nav-link-custom" onclick="showSection('section-infrastructure', this)">
-                <i class="bi bi-diagram-3"></i> Infrastructure
-            </a>
-            <a href="#" class="nav-link-custom" onclick="showSection('section-logs', this)">
-                <i class="bi bi-shield-lock"></i> System Logs
-            </a>
-            <div class="border-top my-3 mx-4 opacity-10"></div>
-            <a th:href="@{/}" class="nav-link-custom">
-                <i class="bi bi-house"></i> Main Website
-            </a>
-            <a href="#" class="nav-link-custom" onclick="showSection('section-settings', this)">
-                <i class="bi bi-sliders2"></i> Global Config
-            </a>
+        <nav class="sidebar-menu">
+            <div class="nav-label">Management</div>
+            <div class="nav-item">
+                <a href="javascript:void(0)" class="nav-link active" onclick="switchSection('overview', this)">
+                    <i class="bi bi-grid-1x2"></i> Overview
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('applications', this)">
+                    <i class="bi bi-file-earmark-text"></i> Live Applications
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('fraud', this)">
+                    <i class="bi bi-shield-exclamation"></i> Fraud & Security
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('users', this)">
+                    <i class="bi bi-people"></i> User Directory
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('infrastructure', this)">
+                    <i class="bi bi-diagram-3"></i> Infrastructure
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('logs', this)">
+                    <i class="bi bi-journal-code"></i> System Logs
+                </a>
+            </div>
+
+            <div class="nav-label" style="margin-top: 1.5rem;">System</div>
+            <div class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" onclick="switchSection('settings', this)">
+                    <i class="bi bi-sliders"></i> Settings
+                </a>
+            </div>
+
+            <div class="nav-item" style="margin-top: 2rem;">
+                <form th:action="@{/logout}" method="POST" style="display:inline;" class="w-100">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="nav-link text-danger fw-bold w-100" style="border: none; background: none; text-align: left; padding: 12px 16px;">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </form>
+            </div>
         </nav>
-
-        <div class="mt-auto px-4">
-            <div class="p-3 rounded-4 bg-light bg-opacity-10 border border-white border-opacity-10">
-                <div class="d-flex align-items-center gap-3 mb-3" th:if="${user != null}">
-                    <img th:src="${'https://ui-avatars.com/api/?name=' + #strings.replace(user.fullName, ' ', '+') + '&background=6366f1&color=fff'}" class="rounded-circle" width="40">
-                    <div class="overflow-hidden">
-                        <h6 class="mb-0 small fw-bold text-truncate" th:text="${user.fullName}">Admin Name</h6>
-                        <span class="text-muted" style="font-size: 0.7rem;">Root Access</span>
-                    </div>
-                </div>
-                <li>
-                    <form th:action="@{/logout}" method="post" id="logoutForm" style="display:none;"></form>
-                    <a href="javascript:document.getElementById('logoutForm').submit()" class="btn btn-outline-danger btn-sm w-100 rounded-pill">Logout</a>
-                </li>
-            </div>
-        </div>
     </aside>
 
-    <!-- Main -->
-    <main id="content" class="flex-grow-1 p-4 overflow-auto">
-        <!-- Top Nav -->
-        <header class="d-flex justify-content-between align-items-center mb-5 px-2">
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <header class="topbar">
             <div>
-                <h3 class="fw-bold mb-0">System Dashboard</h3>
-                <p class="text-muted mb-0 small">Node: <span class="text-primary fw-bold">AS-MASTER-01</span> | Status: <span class="pulse-indicator"></span> Healthy</p>
+                <h1 class="h4 fw-800 mb-0">Admin Dashboard</h1>
+                <p class="text-muted small mb-0">System Overview and Control Panel</p>
             </div>
-
             <div class="d-flex align-items-center gap-3">
-                <div class="input-group input-group-sm d-none d-lg-flex" style="width: 250px;">
-                    <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                    <input type="text" class="form-control bg-transparent border-start-0" placeholder="Search resources...">
+                <div class="form-check form-switch me-3">
+                    <input class="form-check-input" type="checkbox" id="theme-toggle" onchange="toggleTheme()">
+                    <label class="form-check-label" for="theme-toggle"><i class="bi bi-moon"></i></label>
                 </div>
-                <button id="theme-toggle" class="btn btn-light rounded-circle shadow-sm">
-                    <i class="bi bi-moon-stars"></i>
-                </button>
-                <div class="dropdown">
-                    <button class="btn btn-light rounded-circle shadow-sm" data-bs-toggle="dropdown">
-                        <i class="bi bi-bell"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end p-3 glass-card border-0 shadow-lg" style="width: 300px;">
-                        <li class="small fw-bold mb-2">Notifications</li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li class="p-2 small">New Inspector Registration request from MH-12.</li>
-                        <li class="p-2 small">System maintenance scheduled for 02:00 AM.</li>
-                    </ul>
+                
+                <div class="profile-section" id="profileDropdownSection">
+                    <div class="profile-card" id="profileCardTrigger">
+                        <div class="profile-avatar" th:text="${user != null ? #strings.substring(user.fullName,0,2).toUpperCase() : 'AD'}">AD</div>
+                        <div class="profile-info d-none d-md-block text-start">
+                            <div class="profile-name" th:text="${user != null ? user.fullName : 'System Admin'}">System Admin</div>
+                            <div class="profile-role" th:text="${user != null ? user.role : 'Super Admin'}">Super Admin</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Profile dropdown options -->
+                    <div class="profile-options" id="profileDropdownOptions">
+                        <a th:href="@{/profile}" class="profile-option">
+                            <i class="bi bi-person-circle"></i> My Profile
+                        </a>
+                        <a th:href="@{/settings}" class="profile-option">
+                            <i class="bi bi-gear"></i> Settings
+                        </a>
+                        <div class="profile-divider"></div>
+                        
+                        <!-- Logout Button - properly wired to Spring Security logout -->
+                        <form th:action="@{/logout}" method="POST" class="logout-form">
+                            <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <button type="submit" class="btn-logout">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
-        <!-- ===== SECTION: OVERVIEW ===== -->
-        <div id="section-overview" class="dashboard-section active-section">
-            <div class="row g-4 mb-5">
-                <div class="col-md-3">
-                    <div class="stat-card">
-                        <div class="d-flex justify-content-between mb-3">
-                            <div class="bg-primary bg-opacity-10 p-3 rounded-4 text-primary">
-                                <i class="bi bi-people fs-4"></i>
+        </header>
+
+        <div class="content-area">
+            
+            <!-- ═══════════════════════════════════════════════════════════════════
+                 OVERVIEW SECTION
+                 ═══════════════════════════════════════════════════════════════════ -->
+            <div id="overview-section" class="section-content active">
+                <div class="row g-4 mb-4">
+                    <div class="col-md-4 col-lg-2">
+                        <div class="stat-card">
+                            <div class="stat-icon icon-blue"><i class="bi bi-people"></i></div>
+                            <div>
+                                <h3 class="h4 fw-800 mb-0" th:text="${totalCitizens}">0</h3>
+                                <span class="text-muted smaller fw-bold uppercase">Citizens</span>
                             </div>
-                            <span class="badge bg-success bg-opacity-10 text-success align-self-start">+12%</span>
                         </div>
-                        <h3 class="fw-bold mb-1">12,482</h3>
-                        <p class="text-muted small mb-0">Total Citizens</p>
+                    </div>
+                    <div class="col-md-4 col-lg-2">
+                        <div class="stat-card">
+                            <div class="stat-icon icon-green"><i class="bi bi-car-front"></i></div>
+                            <div>
+                                <h3 class="h4 fw-800 mb-0" th:text="${totalVehicles}">0</h3>
+                                <span class="text-muted smaller fw-bold uppercase">Vehicles</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-lg-2">
+                        <div class="stat-card">
+                            <div class="stat-icon icon-orange"><i class="bi bi-file-earmark-text"></i></div>
+                            <div>
+                                <h3 class="h4 fw-800 mb-0" th:text="${pendingApplications}">0</h3>
+                                <span class="text-muted smaller fw-bold uppercase">Pending Apps</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-lg-2">
+                        <div class="stat-card">
+                            <div class="stat-icon icon-purple"><i class="bi bi-currency-rupee"></i></div>
+                            <div>
+                                <h3 class="h4 fw-800 mb-0" th:text="'₹' + ${totalRevenue}">₹0</h3>
+                                <span class="text-muted smaller fw-bold uppercase">Revenue</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-lg-2">
+                        <div class="stat-card">
+                            <div class="stat-icon icon-red"><i class="bi bi-shield-x"></i></div>
+                            <div>
+                                <h3 class="h4 fw-800 mb-0" th:text="${pendingFraud}">0</h3>
+                                <span class="text-muted smaller fw-bold uppercase">Fraud Cases</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-lg-2">
+                        <div class="stat-card">
+                            <div class="stat-icon icon-teal"><i class="bi bi-cpu"></i></div>
+                            <div>
+                                <h3 class="h4 fw-800 mb-0">5</h3>
+                                <span class="text-muted smaller fw-bold uppercase">Live Services</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="stat-card">
-                        <div class="d-flex justify-content-between mb-3">
-                            <div class="bg-warning bg-opacity-10 p-3 rounded-4 text-warning">
-                                <i class="bi bi-shield-check fs-4"></i>
+
+                <div class="row g-4 mt-2">
+                    <div class="col-lg-8">
+                        <div class="glass-panel mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2 class="h5 fw-800 mb-0">Network Traffic & API Load</h2>
+                                <select class="form-select form-select-sm w-auto"><option>Last 24 Hours</option></select>
                             </div>
-                            <span class="badge bg-success bg-opacity-10 text-success align-self-start">+5%</span>
+                            <div style="height: 300px; position: relative;">
+                                <canvas id="trafficChart"></canvas>
+                            </div>
                         </div>
-                        <h3 class="fw-bold mb-1">98.4%</h3>
-                        <p class="text-muted small mb-0">Compliance Rate</p>
+
+                        <!-- System Health Indicator Panel -->
+                        <div class="glass-panel mb-0">
+                            <h2 class="h5 fw-800 mb-3">System Health Status & Heartbeat</h2>
+                            <div class="row g-3">
+                                <div class="col-md-6 col-lg-3">
+                                    <div class="p-3 border border-success border-opacity-25 bg-success bg-opacity-10 rounded-4 text-center">
+                                        <div class="text-success fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Database</div>
+                                        <small class="text-muted">Latency: 2ms • UP</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-lg-3">
+                                    <div class="p-3 border border-success border-opacity-25 bg-success bg-opacity-10 rounded-4 text-center">
+                                        <div class="text-success fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>AI ML API</div>
+                                        <small class="text-muted">Latency: 45ms • UP</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-lg-3">
+                                    <div class="p-3 border border-success border-opacity-25 bg-success bg-opacity-10 rounded-4 text-center">
+                                        <div class="text-success fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>SMS Gateway</div>
+                                        <small class="text-muted">Queue: 0 • UP</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-lg-3">
+                                    <div class="p-3 border border-success border-opacity-25 bg-success bg-opacity-10 rounded-4 text-center">
+                                        <div class="text-success fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Mailer Service</div>
+                                        <small class="text-muted">Active Node • UP</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="stat-card">
-                        <div class="d-flex justify-content-between mb-3">
-                            <div class="bg-info bg-opacity-10 p-3 rounded-4 text-info">
-                                <i class="bi bi-activity fs-4"></i>
+
+                    <div class="col-lg-4">
+                        <!-- Quick Administrative Actions -->
+                        <div class="glass-panel mb-4">
+                            <h2 class="h5 fw-800 mb-3">Quick Actions</h2>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-premium w-100 rounded-4 text-start p-3" onclick="triggerBackup()">
+                                    <i class="bi bi-database-down me-2"></i> <strong>Trigger Database Backup</strong>
+                                    <div class="small fw-normal text-white text-opacity-75">Create secure SQL point-in-time state.</div>
+                                </button>
+                                <button class="btn btn-outline-secondary w-100 rounded-4 text-start p-3" onclick="clearSystemCache()">
+                                    <i class="bi bi-trash3 me-2"></i> <strong>Purge Redis Cache</strong>
+                                    <div class="small fw-normal text-muted">Clear temporary caching variables.</div>
+                                </button>
+                                <button class="btn btn-outline-danger w-100 rounded-4 text-start p-3" onclick="recalibrateAIModel()">
+                                    <i class="bi bi-cpu me-2"></i> <strong>Recalibrate AI Model</strong>
+                                    <div class="small fw-normal text-muted">Sync new compliance risk scoring matrices.</div>
+                                </button>
                             </div>
-                            <span class="badge bg-danger bg-opacity-10 text-danger align-self-start">-2%</span>
                         </div>
-                        <h3 class="fw-bold mb-1">1.2s</h3>
-                        <p class="text-muted small mb-0">Avg Latency</p>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="stat-card">
-                        <div class="d-flex justify-content-between mb-3">
-                            <div class="bg-success bg-opacity-10 p-3 rounded-4 text-success">
-                                <i class="bi bi-currency-rupee fs-4"></i>
+
+                        <!-- System Activity Feed -->
+                        <div class="glass-panel mb-0" style="max-height: 280px; overflow-y: auto;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h2 class="h6 fw-800 mb-0">Recent Activity</h2>
                             </div>
-                            <span class="badge bg-success bg-opacity-10 text-success align-self-start">+18%</span>
+                            <div class="d-flex flex-column gap-2">
+                                <div th:each="log, iterStat : ${systemLogs}" th:if="${iterStat.index < 4}" class="d-flex gap-2 pb-2 border-bottom border-light align-items-center">
+                                    <div th:class="'stat-icon ' + (${log.status == 'SUCCESS' ? 'icon-green' : 'icon-red'})" style="width: 32px; height: 32px; font-size: 1rem; flex-shrink:0;">
+                                        <i class="bi" th:classappend="${log.status == 'SUCCESS' ? 'bi-check' : 'bi-x'}"></i>
+                                    </div>
+                                    <div style="font-size:0.8rem;">
+                                        <div class="fw-bold" th:text="${log.action}">Action</div>
+                                        <div class="text-muted text-truncate" style="max-width:180px;" th:text="${log.userEmail}">Details</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <h3 class="fw-bold mb-1">₹4.2M</h3>
-                        <p class="text-muted small mb-0">Revenue (MTD)</p>
                     </div>
                 </div>
             </div>
 
-            <div class="row g-4">
-                <div class="col-lg-8">
-                    <div class="glass-card p-4 h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-4">
-                            <h5 class="fw-bold mb-0">System Performance Metrics</h5>
-                            <select class="form-select form-select-sm w-auto bg-transparent border-0 text-muted">
-                                <option>Last 7 Days</option>
-                                <option>Last 30 Days</option>
-                            </select>
-                        </div>
-                        <canvas id="aqiChart" height="250"></canvas>
-                    </div>
-                </div>
-                <div class="col-lg-4">
-                    <div class="glass-card p-4 h-100">
-                        <h5 class="fw-bold mb-4">Quick Actions</h5>
-                        <div class="d-grid gap-3">
-                            <button class="btn btn-light glass-card text-start py-3 px-4 d-flex align-items-center justify-content-between border-0 shadow-sm" onclick="showSection('section-control', null)">
-                                <div class="d-flex align-items-center">
-                                    <div class="bg-primary bg-opacity-10 p-2 rounded-3 me-3">
-                                        <i class="bi bi-percent text-primary"></i>
-                                    </div>
-                                    <span class="small fw-semibold">Adjust Tax Rates</span>
-                                </div>
-                                <i class="bi bi-chevron-right text-muted small"></i>
-                            </button>
-                            <button class="btn btn-light glass-card text-start py-3 px-4 d-flex align-items-center justify-content-between border-0 shadow-sm" onclick="showSection('section-infrastructure', null)">
-                                <div class="d-flex align-items-center">
-                                    <div class="bg-success bg-opacity-10 p-2 rounded-3 me-3">
-                                        <i class="bi bi-person-plus text-success"></i>
-                                    </div>
-                                    <span class="small fw-semibold">Deploy RTO Node</span>
-                                </div>
-                                <i class="bi bi-chevron-right text-muted small"></i>
-                            </button>
-                            <button class="btn btn-light glass-card text-start py-3 px-4 d-flex align-items-center justify-content-between border-0 shadow-sm" onclick="showSection('section-users', null)">
-                                <div class="d-flex align-items-center">
-                                    <div class="bg-secondary bg-opacity-10 p-2 rounded-3 me-3">
-                                        <i class="bi bi-people text-secondary"></i>
-                                    </div>
-                                    <span class="small fw-semibold">Manage Personnel</span>
-                                </div>
-                                <i class="bi bi-chevron-right text-muted small"></i>
-                            </button>
-                        </div>
-                        <hr class="my-4 opacity-10">
-                        <h6 class="fw-bold text-muted mb-3 small">Real-time Activity Feed</h6>
-                        <div class="activity-feed">
-                            <div class="d-flex gap-3 mb-3">
-                                <div class="bg-primary bg-opacity-10 p-2 rounded-circle align-self-start" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center;">
-                                    <i class="bi bi-check2 text-primary" style="font-size: 0.8rem;"></i>
-                                </div>
-                                <div>
-                                    <p class="mb-0 small fw-bold">Admin R. updated policy</p>
-                                    <span class="text-muted" style="font-size: 0.7rem;">10 mins ago</span>
-                                </div>
-                            </div>
-                            <div class="d-flex gap-3 mb-3">
-                                <div class="bg-danger bg-opacity-10 p-2 rounded-circle align-self-start" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center;">
-                                    <i class="bi bi-shield-x text-danger" style="font-size: 0.8rem;"></i>
-                                </div>
-                                <div>
-                                    <p class="mb-0 small fw-bold">System blocked bulk IP</p>
-                                    <span class="text-muted" style="font-size: 0.7rem;">1 hour ago</span>
-                                </div>
-                            </div>
-                            <div class="d-flex gap-3">
-                                <div class="bg-success bg-opacity-10 p-2 rounded-circle align-self-start" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center;">
-                                    <i class="bi bi-node-plus text-success" style="font-size: 0.8rem;"></i>
-                                </div>
-                                <div>
-                                    <p class="mb-0 small fw-bold">New RTO node deployed</p>
-                                    <span class="text-muted" style="font-size: 0.7rem;">3 hours ago</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-            <!-- ===== SECTION: USER MANAGEMENT ===== -->
-            <div id="section-users" class="dashboard-section">
-                <div class="d-flex justify-content-between align-items-end mb-4">
+            <!-- ═══════════════════════════════════════════════════════════════════
+                 LIVE APPLICATIONS SECTION
+                 ═══════════════════════════════════════════════════════════════════ -->
+            <div id="applications-section" class="section-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
-                        <h2 class="fw-bold mb-1">User Directory</h2>
-                        <p class="text-muted mb-0">Manage system personnel and access levels.</p>
+                        <h2 class="h4 fw-800 mb-0">Live Application microservices</h2>
+                        <p class="text-muted small mb-0">Monitor service health, memory usage, API ports, and deployment nodes.</p>
                     </div>
-                    <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addUserModal">
-                        <i class="bi bi-person-plus-fill me-2"></i> Add New User
-                    </button>
                 </div>
-
-                <div class="glass-card p-4">
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-4">
-                            <div class="input-group">
-                                <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                                <input type="text" class="form-control bg-transparent border-start-0" placeholder="Search by name, email or role...">
+                <div class="row g-4">
+                    <!-- Service 1: Auth API -->
+                    <div class="col-md-6 col-lg-4">
+                        <div class="glass-panel h-100 mb-0 p-4 position-relative">
+                            <div class="position-absolute top-0 end-0 m-4"><span class="badge bg-success">ACTIVE</span></div>
+                            <h5 class="fw-800 mb-1">Auth API Service</h5>
+                            <span class="text-muted small">v1.2.4 • Uptime: 248h</span>
+                            <div class="my-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>CPU Utilization</span><span>1.2%</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-success" style="width: 1.2%"></div></div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>Memory Allocation</span><span>128 MB</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-info" style="width: 25%"></div></div>
+                            </div>
+                            <div class="d-flex gap-2 mt-4">
+                                <button class="btn btn-sm btn-outline-secondary w-50" onclick="controlService('Auth Service', 'restart')"><i class="bi bi-arrow-repeat me-1"></i>Restart</button>
+                                <button class="btn btn-sm btn-outline-danger w-50" onclick="controlService('Auth Service', 'stop')"><i class="bi bi-stop-fill me-1"></i>Stop</button>
                             </div>
                         </div>
-                        <div class="col-md-2">
-                            <select class="form-select bg-transparent">
-                                <option>All Roles</option>
-                                <option>Admin</option>
-                                <option>RTO Officer</option>
-                                <option>Inspector</option>
-                            </select>
+                    </div>
+
+                    <!-- Service 2: Compliance Engine -->
+                    <div class="col-md-6 col-lg-4">
+                        <div class="glass-panel h-100 mb-0 p-4 position-relative">
+                            <div class="position-absolute top-0 end-0 m-4"><span class="badge bg-success">ACTIVE</span></div>
+                            <h5 class="fw-800 mb-1">Compliance Engine</h5>
+                            <span class="text-muted small">v2.1.0 • Uptime: 12h</span>
+                            <div class="my-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>CPU Utilization</span><span>4.8%</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-success" style="width: 4.8%"></div></div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>Memory Allocation</span><span>512 MB</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-info" style="width: 60%"></div></div>
+                            </div>
+                            <div class="d-flex gap-2 mt-4">
+                                <button class="btn btn-sm btn-outline-secondary w-50" onclick="controlService('Compliance Engine', 'restart')"><i class="bi bi-arrow-repeat me-1"></i>Restart</button>
+                                <button class="btn btn-sm btn-outline-danger w-50" onclick="controlService('Compliance Engine', 'stop')"><i class="bi bi-stop-fill me-1"></i>Stop</button>
+                            </div>
                         </div>
                     </div>
 
+                    <!-- Service 3: ML Fraud Predictor -->
+                    <div class="col-md-6 col-lg-4">
+                        <div class="glass-panel h-100 mb-0 p-4 position-relative">
+                            <div class="position-absolute top-0 end-0 m-4"><span class="badge bg-success">ACTIVE</span></div>
+                            <h5 class="fw-800 mb-1">ML Fraud Predictor</h5>
+                            <span class="text-muted small">v1.0.1 • Uptime: 145h</span>
+                            <div class="my-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>CPU Utilization</span><span>12.5%</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-warning" style="width: 12.5%"></div></div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>Memory Allocation</span><span>1.2 GB</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-danger" style="width: 80%"></div></div>
+                            </div>
+                            <div class="d-flex gap-2 mt-4">
+                                <button class="btn btn-sm btn-outline-secondary w-50" onclick="controlService('ML Fraud Service', 'restart')"><i class="bi bi-arrow-repeat me-1"></i>Restart</button>
+                                <button class="btn btn-sm btn-outline-danger w-50" onclick="controlService('ML Fraud Service', 'stop')"><i class="bi bi-stop-fill me-1"></i>Stop</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Service 4: Notification Gateway -->
+                    <div class="col-md-6 col-lg-4">
+                        <div class="glass-panel h-100 mb-0 p-4 position-relative">
+                            <div class="position-absolute top-0 end-0 m-4"><span class="badge bg-success">ACTIVE</span></div>
+                            <h5 class="fw-800 mb-1">Notification Gateway</h5>
+                            <span class="text-muted small">v1.1.2 • Uptime: 248h</span>
+                            <div class="my-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>CPU Utilization</span><span>0.1%</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-success" style="width: 0.1%"></div></div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>Memory Allocation</span><span>64 MB</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-info" style="width: 12%"></div></div>
+                            </div>
+                            <div class="d-flex gap-2 mt-4">
+                                <button class="btn btn-sm btn-outline-secondary w-50" onclick="controlService('Notification Gateway', 'restart')"><i class="bi bi-arrow-repeat me-1"></i>Restart</button>
+                                <button class="btn btn-sm btn-outline-danger w-50" onclick="controlService('Notification Gateway', 'stop')"><i class="bi bi-stop-fill me-1"></i>Stop</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Service 5: Document Server -->
+                    <div class="col-md-6 col-lg-4">
+                        <div class="glass-panel h-100 mb-0 p-4 position-relative">
+                            <div class="position-absolute top-0 end-0 m-4"><span class="badge bg-success">ACTIVE</span></div>
+                            <h5 class="fw-800 mb-1">Document Storage API</h5>
+                            <span class="text-muted small">v2.0.4 • Uptime: 96h</span>
+                            <div class="my-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>CPU Utilization</span><span>2.1%</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-success" style="width: 2.1%"></div></div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small text-muted mb-1"><span>Memory Allocation</span><span>256 MB</span></div>
+                                <div class="progress" style="height: 6px;"><div class="progress-bar bg-info" style="width: 40%"></div></div>
+                            </div>
+                            <div class="d-flex gap-2 mt-4">
+                                <button class="btn btn-sm btn-outline-secondary w-50" onclick="controlService('Document Storage Server', 'restart')"><i class="bi bi-arrow-repeat me-1"></i>Restart</button>
+                                <button class="btn btn-sm btn-outline-danger w-50" onclick="controlService('Document Storage Server', 'stop')"><i class="bi bi-stop-fill me-1"></i>Stop</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════════════════════════════
+                 FRAUD & SECURITY SECTION
+                 ═══════════════════════════════════════════════════════════════════ -->
+            <div id="fraud-section" class="section-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h2 class="h4 fw-800 mb-0 text-danger">Security & Fraud Intelligence</h2>
+                        <p class="text-muted small mb-0">Configure dynamic security policies and monitor flagged incidents.</p>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <!-- Security Policies Panel -->
+                    <div class="col-lg-6">
+                        <div class="glass-panel h-100 mb-0">
+                            <h4 class="fw-bold h5 mb-3 text-danger"><i class="bi bi-shield-fill-check me-2"></i>Security Policy Switch</h4>
+                            <div class="d-flex flex-column gap-3 mt-4">
+                                <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0">
+                                    <div>
+                                        <label class="form-check-label fw-bold d-block">Rate Limiting Protection</label>
+                                        <small class="text-muted">Lock excessive requests (Max 120 req/min).</small>
+                                    </div>
+                                    <input class="form-check-input ms-0" type="checkbox" checked onchange="togglePolicy('Rate Limiting')">
+                                </div>
+                                <hr class="my-1">
+                                <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0">
+                                    <div>
+                                        <label class="form-check-label fw-bold d-block">Strict AI-Based Evaluation</label>
+                                        <small class="text-muted">Enforce real-time neural checks on submissions.</small>
+                                    </div>
+                                    <input class="form-check-input ms-0" type="checkbox" checked onchange="togglePolicy('AI Evaluation')">
+                                </div>
+                                <hr class="my-1">
+                                <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0">
+                                    <div>
+                                        <label class="form-check-label fw-bold d-block">Brute-Force Lockout</label>
+                                        <small class="text-muted">Freeze IP for 60 mins after 5 failed login attempts.</small>
+                                    </div>
+                                    <input class="form-check-input ms-0" type="checkbox" checked onchange="togglePolicy('Brute-Force Lockout')">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Alert Statistics -->
+                    <div class="col-lg-6">
+                        <div class="glass-panel h-100 mb-0">
+                            <h4 class="fw-bold h5 mb-3"><i class="bi bi-graph-up-arrow me-2 text-danger"></i>Incident Intel Summaries</h4>
+                            <div class="row g-3 mt-3">
+                                <div class="col-6">
+                                    <div class="p-3 border border-danger border-opacity-25 bg-danger bg-opacity-10 rounded-4 text-center">
+                                        <div class="h3 fw-bold text-danger mb-0">04</div>
+                                        <small class="text-muted">Recent Failed Logins</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 border border-warning border-opacity-25 bg-warning bg-opacity-10 rounded-4 text-center">
+                                        <div class="h3 fw-bold text-warning mb-0">98%</div>
+                                        <small class="text-muted">Fraud Scoring Accuracy</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel" style="border-top: 4px solid var(--danger-color);">
+                    <h5 class="fw-bold mb-3">Fraud Cases</h5>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
+                        <table class="modern-table">
                             <thead>
-                                <tr class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.1em;">
-                                    <th class="border-0 pb-3">Personnel</th>
-                                    <th class="border-0 pb-3">Role</th>
-                                    <th class="border-0 pb-3">Contact</th>
-                                    <th class="border-0 pb-3">Status</th>
-                                    <th class="border-0 pb-3 text-end">Actions</th>
+                                <tr>
+                                    <th>Case ID</th>
+                                    <th>Flag Type</th>
+                                    <th>Target ID</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
                             </thead>
-                            <tbody id="usersTableBody">
+                            <tbody>
+                                <tr th:each="fraud : ${allFraudCases}">
+                                    <td class="fw-bold text-danger" th:text="${'FRD-'+fraud.id}">FRD</td>
+                                    <td class="fw-bold" th:text="${fraud.flagType}">Type</td>
+                                    <td th:text="${fraud.targetId}">Target</td>
+                                    <td>
+                                        <span th:class="'badge-pill ' + (${fraud.status == 'Open' ? 'badge-danger' : 'badge-success'})" th:text="${fraud.status}">Status</span>
+                                    </td>
+                                    <td class="text-end action-column">
+                                        <button class="btn-action btn-review" th:data-caseid="${fraud.id}" onclick="investigateCase(this)">
+                                            <i class="bi bi-search"></i> Investigate
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(allFraudCases)}">
+                                    <td colspan="5" class="text-center py-4 text-muted">No active fraud cases detected.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════════════════════════════
+                 USER DIRECTORY SECTION
+                 ═══════════════════════════════════════════════════════════════════ -->
+            <div id="users-section" class="section-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h2 class="h4 fw-800 mb-0">Personnel Directory</h2>
+                        <p class="text-muted small mb-0">Manage platform users, update administrative privileges, and toggle active states.</p>
+                    </div>
+                    <button class="btn btn-premium" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="bi bi-plus-lg me-2"></i>Add User</button>
+                </div>
+
+                <div class="glass-panel mb-4">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <input type="text" id="user-search-input" class="form-control" placeholder="Search by name, email, or Aadhaar..." onkeyup="filterUserDirectory()">
+                        </div>
+                        <div class="col-md-4">
+                            <select id="user-role-filter" class="form-select" onchange="filterUserDirectory()">
+                                <option value="">All Roles</option>
+                                <option value="ADMIN">System Admin</option>
+                                <option value="RTO">RTO Officer</option>
+                                <option value="INSPECTOR">PUC Inspector</option>
+                                <option value="CITIZEN">Citizen</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel">
+                    <div class="table-responsive">
+                        <table class="modern-table" id="user-directory-table">
+                            <thead>
+                                <tr>
+                                    <th>Identity</th>
+                                    <th>Role</th>
+                                    <th>Email</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
                                 <tr th:each="userItem : ${allUsers}">
-                                    <td class="border-0">
+                                    <td>
                                         <div class="d-flex align-items-center gap-3">
-                                            <img th:src="${'https://ui-avatars.com/api/?name=' + #strings.replace(userItem.fullName, ' ', '+') + '&background=6366f1&color=fff'}" width="36" class="rounded-circle">
-                                            <div class="fw-semibold" th:text="${userItem.fullName}">User Name</div>
+                                            <div class="avatar bg-primary" th:text="${#strings.substring(userItem.fullName,0,1)}">U</div>
+                                            <div class="fw-bold name-cell" th:text="${userItem.fullName}">User Name</div>
                                         </div>
                                     </td>
-                                    <td class="border-0">
-                                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill" th:text="${userItem.role}">Role</span>
+                                    <td><span class="badge-pill badge-info role-cell" th:text="${userItem.role}">Role</span></td>
+                                    <td class="text-muted email-cell" th:text="${userItem.email}">Email</td>
+                                    <td>
+                                        <span th:class="'badge-pill ' + (${userItem.status == 'Active' ? 'badge-success' : 'badge-danger'})" th:text="${userItem.status}">Status</span>
                                     </td>
-                                    <td class="border-0 text-muted small" th:text="${userItem.email}">Email</td>
-                                    <td class="border-0">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span th:if="${userItem.status == 'Active'}" class="pulse-indicator"></span>
-                                            <span th:text="${userItem.status}" class="small">Status</span>
-                                        </div>
-                                    </td>
-                                    <td class="border-0 text-end">
-                                        <div class="btn-group">
-                                            <button class="btn btn-sm btn-light rounded-circle me-2" title="Edit" th:onclick="'editUser(\'' + ${userItem.fullName} + '\',\'' + ${userItem.role} + '\',\'' + ${userItem.email} + '\')'"><i class="bi bi-pencil-square"></i></button>
-                                            <button class="btn btn-sm btn-light rounded-circle text-danger" title="Toggle Status" th:onclick="'toggleUser(this, \'' + ${userItem.email} + '\')'"><i class="bi bi-power"></i></button>
+                                    <td class="text-end action-column">
+                                        <div class="d-flex justify-content-end gap-1">
+                                            <button class="btn-action btn-edit" th:data-fullname="${userItem.fullName}" th:data-email="${userItem.email}" th:data-role="${userItem.role}" onclick="editUserInfo(this)">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </button>
+                                            <button class="btn-action btn-deactivate" th:data-email="${userItem.email}" onclick="toggleUser(this)">
+                                                <i class="bi bi-power"></i> Toggle
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -559,72 +740,69 @@
                 </div>
             </div>
 
-            <!-- ===== SECTION: INFRASTRUCTURE ===== -->
-            <div id="section-infrastructure" class="dashboard-section">
-                <div class="d-flex justify-content-between align-items-end mb-4">
+            <!-- ═══════════════════════════════════════════════════════════════════
+                 INFRASTRUCTURE SECTION
+                 ═══════════════════════════════════════════════════════════════════ -->
+            <div id="infrastructure-section" class="section-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
-                        <h2 class="fw-bold mb-1">Infrastructure Map</h2>
-                        <p class="text-muted mb-0">State-wide RTO nodes and IoT endpoint status.</p>
+                        <h2 class="h4 fw-800 mb-0">Infrastructure Topography</h2>
+                        <p class="text-muted small mb-0">Overview of hardware cluster nodes and real-time physical resource utilization.</p>
                     </div>
-                    <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addRtoModal">
-                        <i class="bi bi-plus-circle-fill me-2"></i> Deploy Node
-                    </button>
                 </div>
 
-                <div class="row g-4 mb-4">
-                    <div class="col-md-4">
-                        <div class="glass-card p-4 text-center">
-                            <div class="display-5 fw-bold text-primary mb-1">48</div>
-                            <div class="text-muted small text-uppercase fw-bold">Active Nodes</div>
+                <!-- Cluster Resource Utilization -->
+                <div class="glass-panel mb-4">
+                    <h4 class="fw-bold h5 mb-3">Overall Cluster Resource Load</h4>
+                    <div class="row g-4 mt-2">
+                        <div class="col-md-4">
+                            <div class="d-flex justify-content-between small text-muted mb-1"><span>CPU Cluster Load</span><span>42%</span></div>
+                            <div class="progress" style="height: 10px;"><div class="progress-bar bg-success" style="width: 42%"></div></div>
                         </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="glass-card p-4 text-center border-bottom border-success border-4">
-                            <div class="display-5 fw-bold text-success mb-1">45</div>
-                            <div class="text-muted small text-uppercase fw-bold">Online</div>
+                        <div class="col-md-4">
+                            <div class="d-flex justify-content-between small text-muted mb-1"><span>Memory Allocation (RAM)</span><span>68%</span></div>
+                            <div class="progress" style="height: 10px;"><div class="progress-bar bg-warning" style="width: 68%"></div></div>
                         </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="glass-card p-4 text-center border-bottom border-danger border-4">
-                            <div class="display-5 fw-bold text-danger mb-1">3</div>
-                            <div class="text-muted small text-uppercase fw-bold">Sync Issues</div>
+                        <div class="col-md-4">
+                            <div class="d-flex justify-content-between small text-muted mb-1"><span>Storage (NVMe DB Disk)</span><span>35%</span></div>
+                            <div class="progress" style="height: 10px;"><div class="progress-bar bg-success" style="width: 35%"></div></div>
                         </div>
                     </div>
                 </div>
 
-                <div class="glass-card p-4">
+                <div class="glass-panel">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
+                        <table class="modern-table">
                             <thead>
-                                <tr class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.1em;">
-                                    <th class="border-0 pb-3">Node ID</th>
-                                    <th class="border-0 pb-3">Region</th>
-                                    <th class="border-0 pb-3">Lead Officer</th>
-                                    <th class="border-0 pb-3">Health</th>
-                                    <th class="border-0 pb-3 text-end">Action</th>
+                                <tr>
+                                    <th>Node ID</th>
+                                    <th>Geographic Zone</th>
+                                    <th>Throughput</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="border-0 fw-bold">MH-PN-01</td>
-                                    <td class="border-0">Pune Metro</td>
-                                    <td class="border-0">Officer Raj</td>
-                                    <td class="border-0"><span class="badge bg-success bg-opacity-10 text-success rounded-pill">Optimal</span></td>
-                                    <td class="border-0 text-end"><button class="btn btn-sm btn-light rounded-pill" onclick="viewRto('RTO-PN-01','Pune')">Details</button></td>
+                                    <td class="fw-bold text-primary">MH-PN-01</td>
+                                    <td>Pune South Core</td>
+                                    <td>1.2 GB/s</td>
+                                    <td><span class="badge-pill badge-success">OPTIMAL</span></td>
+                                    <td class="text-end action-column"><button class="btn-action btn-view" onclick="pingNode('MH-PN-01')">Ping</button></td>
                                 </tr>
                                 <tr>
-                                    <td class="border-0 fw-bold">MH-MB-02</td>
-                                    <td class="border-0">Mumbai South</td>
-                                    <td class="border-0">Officer Singh</td>
-                                    <td class="border-0"><span class="badge bg-success bg-opacity-10 text-success rounded-pill">Optimal</span></td>
-                                    <td class="border-0 text-end"><button class="btn btn-sm btn-light rounded-pill" onclick="viewRto('RTO-MH-02','Mumbai')">Details</button></td>
+                                    <td class="fw-bold text-primary">MH-MB-02</td>
+                                    <td>Mumbai South DB Server</td>
+                                    <td>3.4 GB/s</td>
+                                    <td><span class="badge-pill badge-success">OPTIMAL</span></td>
+                                    <td class="text-end action-column"><button class="btn-action btn-view" onclick="pingNode('MH-MB-02')">Ping</button></td>
                                 </tr>
                                 <tr>
-                                    <td class="border-0 fw-bold">MH-NK-03</td>
-                                    <td class="border-0">Nashik City</td>
-                                    <td class="border-0">Officer Patil</td>
-                                    <td class="border-0"><span class="badge bg-danger bg-opacity-10 text-danger rounded-pill">Offline</span></td>
-                                    <td class="border-0 text-end"><button class="btn btn-sm btn-light rounded-pill" onclick="viewRto('RTO-NK-03','Nashik')">Details</button></td>
+                                    <td class="fw-bold text-danger">MH-NK-03</td>
+                                    <td>Nashik Relay Node</td>
+                                    <td>0.1 MB/s</td>
+                                    <td><span class="badge-pill badge-danger">TIMEOUT</span></td>
+                                    <td class="text-end action-column"><button class="btn-action btn-reject" onclick="restartNode('MH-NK-03')"><i class="bi bi-arrow-clockwise me-1"></i>Restart Node</button></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -632,187 +810,57 @@
                 </div>
             </div>
 
-
-            <!-- ===== SECTION: CONTROL PANEL ===== -->
-            <div id="section-control" class="dashboard-section">
-                <div class="d-flex justify-content-between align-items-end mb-4">
+            <!-- ═══════════════════════════════════════════════════════════════════
+                 SYSTEM LOGS SECTION
+                 ═══════════════════════════════════════════════════════════════════ -->
+            <div id="logs-section" class="section-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
-                        <h2 class="fw-bold mb-1">Control Panel</h2>
-                        <p class="text-muted mb-0">System-wide overrides and critical configurations.</p>
+                        <h2 class="h4 fw-800 mb-0">System Logs Viewer</h2>
+                        <p class="text-muted small mb-0">Trace audit logs, correlation keys, and user activity flows.</p>
                     </div>
                 </div>
-                
-                <div class="row g-4">
-                    <div class="col-lg-6">
-                        <div class="glass-card p-4 h-100">
-                            <h5 class="fw-bold mb-4 d-flex align-items-center">
-                                <span class="bg-danger bg-opacity-10 p-2 rounded-3 me-3">
-                                    <i class="bi bi-broadcast text-danger"></i>
-                                </span>
-                                System Alerts
-                            </h5>
-                            <div class="mb-3">
-                                <label class="form-label small fw-bold text-muted">Alert Message</label>
-                                <textarea class="form-control bg-transparent" rows="3" id="alertMsg" placeholder="Enter system-wide alert message..."></textarea>
-                            </div>
-                            <div class="mb-4">
-                                <label class="form-label small fw-bold text-muted">Priority Level</label>
-                                <select class="form-select bg-transparent" id="alertType">
-                                    <option>Information</option>
-                                    <option>Warning</option>
-                                    <option>Critical</option>
-                                </select>
-                            </div>
-                            <button class="btn btn-danger w-100 rounded-pill py-2 fw-semibold" onclick="triggerAlert()">
-                                <i class="bi bi-broadcast me-2"></i>Broadcast Alert
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="col-lg-6">
-                        <div class="glass-card p-4 h-100">
-                            <h5 class="fw-bold mb-4 d-flex align-items-center">
-                                <span class="bg-primary bg-opacity-10 p-2 rounded-3 me-3">
-                                    <i class="bi bi-percent text-primary"></i>
-                                </span>
-                                Fiscal Policy
-                            </h5>
-                            <div class="row g-3">
-                                <div class="col-12">
-                                    <label class="form-label small fw-bold text-muted">Two-Wheeler Road Tax (%)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control bg-transparent" value="6">
-                                        <span class="input-group-text bg-transparent">%</span>
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label small fw-bold text-muted">Four-Wheeler Road Tax (%)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control bg-transparent" value="9">
-                                        <span class="input-group-text bg-transparent">%</span>
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label small fw-bold text-muted">Commercial Vehicle Tax (%)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control bg-transparent" value="12">
-                                        <span class="input-group-text bg-transparent">%</span>
-                                    </div>
-                                </div>
-                                <div class="col-12 mt-4">
-                                    <button class="btn btn-primary w-100 rounded-pill py-2 fw-semibold" onclick="saveTaxRates()">
-                                        <i class="bi bi-save me-2"></i>Commit Changes
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="col-12">
-                        <div class="glass-card p-4">
-                            <h5 class="fw-bold mb-4 d-flex align-items-center">
-                                <span class="bg-success bg-opacity-10 p-2 rounded-3 me-3">
-                                    <i class="bi bi-toggles text-success"></i>
-                                </span>
-                                Functional Switches
-                            </h5>
-                            <div class="row g-4">
-                                <div class="col-sm-6 col-lg-3">
-                                    <div class="p-3 rounded-4 border border-white border-opacity-10 bg-white bg-opacity-5">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <span class="fw-semibold small">Maintenance Mode</span>
-                                            <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch"></div>
-                                        </div>
-                                        <p class="text-muted mb-0" style="font-size: 0.75rem;">Block public access for updates</p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-6 col-lg-3">
-                                    <div class="p-3 rounded-4 border border-white border-opacity-10 bg-white bg-opacity-5">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <span class="fw-semibold small">New Registrations</span>
-                                            <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" checked></div>
-                                        </div>
-                                        <p class="text-muted mb-0" style="font-size: 0.75rem;">Accept new citizen signups</p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-6 col-lg-3">
-                                    <div class="p-3 rounded-4 border border-white border-opacity-10 bg-white bg-opacity-5">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <span class="fw-semibold small">Notifications</span>
-                                            <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" checked></div>
-                                        </div>
-                                        <p class="text-muted mb-0" style="font-size: 0.75rem;">Automated SMS/Email alerts</p>
-                                    </div>
-                                </div>
-                                <div class="col-sm-6 col-lg-3">
-                                    <div class="p-3 rounded-4 border border-white border-opacity-10 bg-white bg-opacity-5">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <span class="fw-semibold small">Fraud Detection</span>
-                                            <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" checked></div>
-                                        </div>
-                                        <p class="text-muted mb-0" style="font-size: 0.75rem;">AI-driven anomaly flagging</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- ===== SECTION: SYSTEM LOGS ===== -->
-            <div id="section-logs" class="dashboard-section">
-                <div class="d-flex justify-content-between align-items-end mb-4">
-                    <div>
-                        <h2 class="fw-bold mb-1">Audit Trail</h2>
-                        <p class="text-muted mb-0">Complete historical record of all system operations.</p>
-                    </div>
-                    <button class="btn btn-light glass-card rounded-pill px-4" onclick="window.print()">
-                        <i class="bi bi-printer me-2"></i> Print Log
-                    </button>
-                </div>
-                
-                <div class="glass-card p-4">
-                    <div class="d-flex gap-3 mb-4 flex-wrap">
-                        <div class="input-group input-group-sm" style="max-width:300px;">
-                            <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                            <input type="text" id="logSearch" class="form-control bg-transparent border-start-0" placeholder="Search by user or action..." onkeyup="filterTable('logSearch', 'logsTableBody')">
+                <div class="glass-panel mb-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <input type="text" id="log-search-input" class="form-control" placeholder="Search by action, user or resource..." onkeyup="filterSystemLogs()">
                         </div>
-                        <select class="form-select form-select-sm bg-transparent w-auto">
-                            <option>All Severity Levels</option>
-                            <option>Info</option>
-                            <option>Warning</option>
-                            <option>Critical</option>
-                        </select>
-                        <button class="btn btn-primary btn-sm rounded-pill px-3">Apply Filters</button>
-                        <button class="btn btn-outline-primary btn-sm rounded-pill px-3 ms-auto"><i class="bi bi-download me-1"></i>Export CSV</button>
+                        <div class="col-md-3">
+                            <select id="log-level-filter" class="form-select" onchange="filterSystemLogs()">
+                                <option value="">All Log Statuses</option>
+                                <option value="SUCCESS">Success Only</option>
+                                <option value="FAILED">Failed Only</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-premium w-100" onclick="exportLogs()"><i class="bi bi-download me-2"></i>Export CSV</button>
+                        </div>
                     </div>
-                    
+                </div>
+
+                <div class="glass-panel">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
+                        <table class="modern-table" id="system-logs-table">
                             <thead>
-                                <tr class="text-muted small uppercase">
-                                    <th class="border-0">Timestamp</th>
-                                    <th class="border-0">User Entity</th>
-                                    <th class="border-0">Operational Action</th>
-                                    <th class="border-0">IP Context</th>
-                                    <th class="border-0">Level</th>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>User</th>
+                                    <th>Action</th>
+                                    <th>Resource</th>
+                                    <th>Status</th>
                                 </tr>
                             </thead>
-                            <tbody class="small" id="logsTableBody">
+                            <tbody>
                                 <tr th:each="log : ${systemLogs}">
-                                    <td class="border-0" th:text="${#temporals.format(log.timestamp, 'dd MMM, hh:mm a')}">Timestamp</td>
-                                    <td class="border-0 fw-semibold" th:text="${log.userEmail}">User</td>
-                                    <td class="border-0" th:text="${log.action + ' - ' + log.resource}">Action</td>
-                                    <td class="border-0 text-muted" th:text="${log.ipAddress}">IP</td>
-                                    <td class="border-0">
-                                        <span class="badge rounded-pill px-2" 
-                                              th:classappend="${log.status == 'SUCCESS' ? 'bg-success bg-opacity-10 text-success' : 
-                                                               (log.status == 'CRITICAL' || log.status == 'FAILED' ? 'bg-danger bg-opacity-10 text-danger' : 'bg-warning bg-opacity-10 text-warning')}"
-                                              th:text="${log.status}">Level</span>
+                                    <td th:text="${#temporals.format(log.timestamp, 'dd MMM, hh:mm a')}">Time</td>
+                                    <td class="fw-bold email-cell" th:text="${log.userEmail}">User</td>
+                                    <td class="action-cell" th:text="${log.action}">Action</td>
+                                    <td class="resource-cell" th:text="${log.resource}">Resource</td>
+                                    <td>
+                                        <span th:class="'badge-pill status-badge ' + (${log.status == 'SUCCESS' ? 'badge-success' : 'badge-danger'})"
+                                              th:text="${log.status}">Status</span>
                                     </td>
-                                </tr>
-                                <tr th:if="${#lists.isEmpty(systemLogs)}">
-                                    <td colspan="5" class="text-center py-4 text-muted small">No system logs available.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -820,440 +868,624 @@
                 </div>
             </div>
 
-            <!-- ===== SECTION: SETTINGS ===== -->
-            <div id="section-settings" class="dashboard-section">
-                <div class="d-flex justify-content-between align-items-end mb-4">
+            <!-- ═══════════════════════════════════════════════════════════════════
+                 SETTINGS SECTION
+                 ═══════════════════════════════════════════════════════════════════ -->
+            <div id="settings-section" class="section-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
-                        <h2 class="fw-bold mb-1">Global Settings</h2>
-                        <p class="text-muted mb-0">Configure system behavior and administrative preferences.</p>
+                        <h2 class="h4 fw-800 mb-0">Global Platform Settings</h2>
+                        <p class="text-muted small mb-0">Adjust system alert limits, RBAC permissions, and webhook endpoints.</p>
                     </div>
                 </div>
                 
                 <div class="row g-4">
-                    <div class="col-lg-7">
-                        <div class="glass-card p-4">
-                            <h5 class="fw-bold mb-4 d-flex align-items-center">
-                                <span class="bg-primary bg-opacity-10 p-2 rounded-3 me-3">
-                                    <i class="bi bi-person-badge text-primary"></i>
-                                </span>
-                                Administrative Profile
-                            </h5>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-bold text-muted">Primary Operator</label>
-                                    <input type="text" class="form-control bg-transparent" value="System Administrator">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-bold text-muted">Contact Endpoint</label>
-                                    <input type="email" class="form-control bg-transparent" value="admin@ivtms.gov.in">
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label small fw-bold text-muted">Update Authentication Key</label>
-                                    <input type="password" class="form-control bg-transparent" placeholder="••••••••••••">
-                                    <small class="text-muted">Multi-factor authentication is currently <span class="text-success fw-bold">Enabled</span></small>
-                                </div>
-                                <div class="col-12 mt-3">
-                                    <button class="btn btn-primary rounded-pill px-4 py-2" onclick="showToast('Profile security updated.')">Save Changes</button>
-                                </div>
+                    <!-- General Settings -->
+                    <div class="col-lg-6">
+                        <div class="glass-panel h-100 mb-0">
+                            <h5 class="fw-bold mb-4"><i class="bi bi-sliders me-2 text-primary"></i>System Thresholds</h5>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Max Failed Logins Lockout Threshold</label>
+                                <input type="number" class="form-control" value="5">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">RTO Verification Pending Alert Limit (Days)</label>
+                                <input type="number" class="form-control" value="7">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">System Load Warning Threshold</label>
+                                <input type="text" class="form-control" value="85%">
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="col-lg-5">
-                        <div class="glass-card p-4">
-                            <h5 class="fw-bold mb-4 d-flex align-items-center">
-                                <span class="bg-secondary bg-opacity-10 p-2 rounded-3 me-3">
-                                    <i class="bi bi-palette text-secondary"></i>
-                                </span>
-                                UI Preferences
-                            </h5>
-                            <div class="d-grid gap-4">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-0 fw-semibold">Dark Interface</h6>
-                                        <p class="text-muted mb-0 small">OLED optimized colors</p>
-                                    </div>
-                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="darkModeToggle" checked onchange="document.getElementById('theme-toggle').click()"></div>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-0 fw-semibold">Auto-Refresh Feed</h6>
-                                        <p class="text-muted mb-0 small">Sync logs every 60s</p>
-                                    </div>
-                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" checked></div>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-0 fw-semibold">System Sound</h6>
-                                        <p class="text-muted mb-0 small">Alert chime on critical events</p>
-                                    </div>
-                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch"></div>
-                                </div>
-                                <div class="mt-2">
-                                    <label class="form-label small fw-bold text-muted">Localization</label>
-                                    <select class="form-select bg-transparent">
-                                        <option>English (Global)</option>
-                                        <option>Hindi (IN)</option>
-                                        <option>Marathi (MH)</option>
-                                    </select>
-                                </div>
-                                <button class="btn btn-secondary rounded-pill w-100 py-2" onclick="showToast('Preferences synced.')">Apply Settings</button>
+
+                    <!-- Integration webhooks -->
+                    <div class="col-lg-6">
+                        <div class="glass-panel h-100 mb-0">
+                            <h5 class="fw-bold mb-4"><i class="bi bi-link-45deg me-2 text-primary"></i>Webhook Integrations</h5>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Central RTO Sync Webhook Endpoint</label>
+                                <input type="text" class="form-control" value="https://api.rto.gov.in/sync/ivtms">
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Fraud Alert Dispatch Endpoint</label>
+                                <input type="text" class="form-control" value="https://intel.security.gov.in/alerts">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">API Access Tokens Life (seconds)</label>
+                                <input type="number" class="form-control" value="3600">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel mt-4">
+                    <h5 class="fw-bold mb-4">Contact Info & Branding Preference</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Primary Operator Name</label>
+                            <input type="text" class="form-control" value="System Administrator">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Contact Email</label>
+                            <input type="email" class="form-control" value="admin@ivtms.gov.in">
+                        </div>
+                        <div class="col-12 mt-4">
+                            <button class="btn btn-premium rounded-pill px-4" onclick="Swal.fire('Saved!', 'System settings have been successfully persisted.', 'success')">Save Settings</button>
                         </div>
                     </div>
                 </div>
             </div>
 
         </div>
-        <!-- End Main Content -->
     </div>
-    <!-- End Page Content -->
-</div>
-<!-- End Wrapper -->
 
-<!-- Add User Modal -->
-<div class="modal fade" id="addUserModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Add New User</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-12"><label class="form-label">Full Name</label><input type="text" class="form-control" id="add-full-name" placeholder="Enter full name"></div>
-                    <div class="col-12"><label class="form-label">Email</label><input type="email" class="form-control" id="add-email" placeholder="Enter email"></div>
-                    <div class="col-12"><label class="form-label">Aadhaar Number</label><input type="text" class="form-control" id="add-aadhaar" placeholder="12-digit Aadhaar Number"></div>
-                    <div class="col-sm-12"><label class="form-label">Role</label>
-                        <select class="form-select" id="add-role">
-                            <option value="RTO">RTO Officer</option>
-                            <option value="INSPECTOR">PUC Inspector</option>
-                            <option value="CITIZEN">Citizen</option>
-                            <option value="ADMIN">Admin</option>
-                        </select>
+    <!-- Modals -->
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-panel border-0 m-0 p-3">
+                <div class="modal-header border-0">
+                    <h5 class="fw-800">Add New User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12"><label class="form-label">Full Name</label><input type="text" class="form-control" id="add-full-name"></div>
+                        <div class="col-12"><label class="form-label">Email</label><input type="email" class="form-control" id="add-email"></div>
+                        <div class="col-12"><label class="form-label">Aadhaar Number</label><input type="text" class="form-control" id="add-aadhaar"></div>
+                        <div class="col-sm-12"><label class="form-label">Role</label>
+                            <select class="form-select" id="add-role">
+                                <option value="RTO">RTO Officer</option>
+                                <option value="INSPECTOR">PUC Inspector</option>
+                                <option value="CITIZEN">Citizen</option>
+                                <option value="ADMIN">Admin</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-primary" onclick="addUser()">Add User</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Edit User Modal -->
-<div class="modal fade" id="editUserModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Edit User</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-12"><label class="form-label">Full Name</label><input type="text" class="form-control" id="editName"></div>
-                    <div class="col-sm-6"><label class="form-label">Role</label>
-                        <select class="form-select" id="editRole"><option>RTO Officer</option><option>PUC Inspector</option><option>Citizen</option></select>
-                    </div>
-                    <div class="col-sm-6"><label class="form-label">Location / Post</label><input type="text" class="form-control" id="editLocation"></div>
+                <div class="modal-footer border-0">
+                    <button class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-premium rounded-pill px-4" onclick="addUser()">Add User</button>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-primary" onclick="showToast('User updated.'); bootstrap.Modal.getInstance(document.getElementById('editUserModal')).hide();">Save Changes</button>
-            </div>
         </div>
     </div>
-</div>
 
-<!-- Add RTO Modal -->
-<div class="modal fade" id="addRtoModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Deploy New RTO Node</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-12"><label class="form-label">Node ID</label><input type="text" class="form-control" placeholder="e.g. RTO-NP-05"></div>
-                    <div class="col-12"><label class="form-label">Location</label><input type="text" class="form-control" placeholder="City / District"></div>
-                    <div class="col-12"><label class="form-label">Assigned Officer</label><input type="text" class="form-control" placeholder="Officer name"></div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-success" onclick="showToast('RTO Node deployed successfully.'); bootstrap.Modal.getInstance(document.getElementById('addRtoModal')).hide();">Deploy</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- RTO View Modal -->
-<div class="modal fade" id="rtoViewModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="rtoViewTitle">RTO Node Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body" id="rtoViewBody"></div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Toast Notification -->
-<div class="position-fixed bottom-0 end-0 p-3" style="z-index:9999">
-    <div id="liveToast" class="toast align-items-center text-bg-dark border-0" role="alert">
-        <div class="d-flex">
-            <div class="toast-body" id="toastMsg">Action completed.</div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="js/theme.js"></script>
-<script>
-    // Sidebar toggle
-    document.getElementById('sidebarCollapse').addEventListener('click', function () {
-        document.getElementById('sidebar').classList.toggle('active');
-    });
-
-    // Section switching
-    function showSection(id, linkEl) {
-        // Handle sections
-        document.querySelectorAll('.dashboard-section').forEach(s => {
-            s.classList.remove('active-section');
-        });
-        const target = document.getElementById(id);
-        if (target) target.classList.add('active-section');
-
-        // Handle navigation links
-        document.querySelectorAll('.nav-link-custom').forEach(link => {
-            link.classList.remove('active');
-            // If linkEl not provided, find by onclick attribute
-            if (!linkEl && link.getAttribute('onclick') && link.getAttribute('onclick').includes(id)) {
-                link.classList.add('active');
-            }
-        });
-        if (linkEl) linkEl.classList.add('active');
-
-        // Special inits
-        if (id === 'section-overview') initAqiChart();
-        
-        // Save state
-        localStorage.setItem('admin_last_section', id);
-    }
-
-    // Auto-load last section
-    document.addEventListener('DOMContentLoaded', () => {
-        const lastSection = localStorage.getItem('admin_last_section') || 'section-overview';
-        showSection(lastSection, null);
-    });
-
-    // Toast helper
-    function showToast(msg) {
-        document.getElementById('toastMsg').innerText = msg;
-        new bootstrap.Toast(document.getElementById('liveToast')).show();
-    }
-
-    // AQI Chart
-    let aqiChartInstance = null;
-    function initAqiChart() {
-        if (aqiChartInstance) return;
-        const ctx = document.getElementById('aqiChart').getContext('2d');
-        aqiChartInstance = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: ['Jan','Feb','Mar','Apr','May','Jun'],
-                datasets: [
-                    { label: 'Average City AQI', data: [150,140,165,120,130,110], borderColor: '#ff9800', backgroundColor: 'rgba(255,152,0,0.1)', borderWidth: 2, fill: true, tension: 0.4 },
-                    { label: 'PUC Compliance (%)', data: [75,78,76,85,88,92], borderColor: '#2e7d32', backgroundColor: 'rgba(46,125,50,0.1)', borderWidth: 2, fill: true, tension: 0.4 }
-                ]
-            },
-            options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
-        });
-    }
-
-    // Trigger alert
-    function triggerAlert() {
-        const msg = document.getElementById('alertMsg').value.trim();
-        const type = document.getElementById('alertType').value;
-        if (!msg) { showToast('Please enter an alert message.'); return; }
-        showToast(`[${type}] Alert broadcasted: "${msg}"`);
-        document.getElementById('alertMsg').value = '';
-    }
-
-    // Save tax rates
-    function saveTaxRates() {
-        const inputs = document.querySelectorAll('#section-control input[type="number"]');
-        let valid = true;
-        inputs.forEach(input => {
-            const val = parseFloat(input.value);
-            if (isNaN(val) || val < 0 || val > 50) {
-                valid = false;
-                input.classList.add('is-invalid');
-            } else {
-                input.classList.remove('is-invalid');
-            }
-        });
-        
-        if (!valid) {
-            showToast('Please enter valid tax rates between 0% and 50%.');
-            return;
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleTheme() {
+            const body = document.body;
+            const current = body.getAttribute('data-theme');
+            body.setAttribute('data-theme', current === 'light' ? 'dark' : 'light');
         }
-        showToast('Tax rates committed to state database.');
-    }
 
-    // View RTO
-    function viewRto(id, region) {
-        document.getElementById('rtoViewTitle').innerText = `Node Status: ${id}`;
-        document.getElementById('rtoViewBody').innerHTML = `
-            <div class="p-2">
-                <div class="d-flex justify-content-between mb-3">
-                    <span class="text-muted small fw-bold">Region</span>
-                    <span class="fw-semibold">${region}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-3">
-                    <span class="text-muted small fw-bold">Active Connections</span>
-                    <span class="text-success fw-bold">128 Endpoints</span>
-                </div>
-                <div class="d-flex justify-content-between mb-3">
-                    <span class="text-muted small fw-bold">Sync Latency</span>
-                    <span class="badge bg-success bg-opacity-10 text-success">14ms</span>
-                </div>
-                <div class="d-flex justify-content-between">
-                    <span class="text-muted small fw-bold">Uptime</span>
-                    <span class="fw-semibold">14d 2h 11m</span>
-                </div>
-                <hr class="my-4 opacity-10">
-                <button class="btn btn-primary btn-sm w-100 rounded-pill" onclick="showToast('Initiating node diagnostics...')">Run Diagnostics</button>
-            </div>
-        `;
-        new bootstrap.Modal(document.getElementById('rtoViewModal')).show();
-    }
+        function switchSection(sectionId, element = null) {
+            // 1. Hide all sections
+            document.querySelectorAll('.section-content').forEach(el => el.classList.remove('active'));
+            
+            // 2. Remove active state from all navigation links
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+            
+            // 3. Show target section
+            const targetSection = document.getElementById(sectionId + '-section');
+            if (targetSection) {
+                targetSection.classList.add('active');
+            }
+            
+            // 4. Highlight the correct sidebar link
+            if (element) {
+                // Ensure we get the actual .nav-link <a> tag even if an inner <i> icon is clicked
+                const navLink = element.closest('.nav-link') || element;
+                navLink.classList.add('active');
+            } else {
+                // Find nav link matching the sectionId using safe element parsing
+                const navLink = Array.from(document.querySelectorAll('.nav-link')).find(el => {
+                    const onclickAttr = el.getAttribute('onclick') || '';
+                    return onclickAttr.includes(`switchSection('${sectionId}'`) || onclickAttr.includes(`switchSection("${sectionId}"`);
+                });
+                if (navLink) navLink.classList.add('active');
+            }
+            
+            // 5. Update browser address bar query param without reload
+            const url = new URL(window.location);
+            url.searchParams.set('section', sectionId);
+            window.history.pushState({}, '', url);
+            
+            // 6. Reset scroll position smoothly
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
 
-    // Edit user
-    function editUser(name, role, location) {
-        document.getElementById('editName').value = name;
-        document.getElementById('editRole').value = role;
-        document.getElementById('editLocation').value = location;
-        new bootstrap.Modal(document.getElementById('editUserModal')).show();
-    }
+        document.addEventListener('DOMContentLoaded', () => {
+            // Profile dropdown toggle logic
+            const profileTrigger = document.getElementById('profileCardTrigger');
+            const profileOptions = document.getElementById('profileDropdownOptions');
+            if (profileTrigger && profileOptions) {
+                profileTrigger.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    profileOptions.classList.toggle('show');
+                });
+                document.addEventListener('click', function(e) {
+                    if (!profileOptions.contains(e.target) && !profileTrigger.contains(e.target)) {
+                        profileOptions.classList.remove('show');
+                    }
+                });
+            }
 
-    // Toggle user status
-    function toggleUser(email) {
-        fetch(`/api/users/toggle/${email}`, { method: 'POST' })
-        .then(response => {
-            if (response.ok) return response.json();
-            throw new Error('Failed to toggle status');
-        })
-        .then(data => {
-            showToast(data.message);
-            setTimeout(() => location.reload(), 1000);
-        })
-        .catch(error => showToast('Error: ' + error.message));
-    }
+            // Read section from URL query param to switch initially
+            const urlParams = new URLSearchParams(window.location.search);
+            const sectionParam = urlParams.get('section') || 'overview';
+            switchSection(sectionParam);
 
-    // Delete user
-    function deleteUser(email) {
-        if(confirm('Are you sure you want to delete ' + email + '?')) {
-            fetch(`/api/users/${email}`, { method: 'DELETE' })
+            const chartElement = document.getElementById('trafficChart');
+            if (chartElement) {
+                const ctx = chartElement.getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['00:00','04:00','08:00','12:00','16:00','20:00','24:00'],
+                        datasets: [{
+                            label: 'API Requests',
+                            data: [12, 19, 45, 65, 80, 55, 30],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+        });
+
+        function toggleUser(element) {
+            const email = element.getAttribute('data-email');
+            fetch(`/api/users/toggle/${email}`, { method: 'POST' })
             .then(response => {
                 if (response.ok) return response.json();
-                throw new Error('Failed to delete user');
+                throw new Error('Failed to toggle status');
             })
             .then(data => {
-                showToast(data.message);
+                Swal.fire('Success', data.message, 'success');
                 setTimeout(() => location.reload(), 1000);
             })
-            .catch(error => showToast('Error: ' + error.message));
-        }
-    }
-
-    // Add user
-    function addUser() {
-        const fullName = document.getElementById('add-full-name').value;
-        const email = document.getElementById('add-email').value;
-        const aadhaar = document.getElementById('add-aadhaar').value;
-        const role = document.getElementById('add-role').value;
-
-        if (!fullName || !email || !aadhaar) {
-            showToast('All fields are required.');
-            return;
-        }
-        
-        if (!/^\S+@\S+\.\S+$/.test(email)) {
-            showToast('Please enter a valid email address.');
-            return;
+            .catch(error => Swal.fire('Error', error.message, 'error'));
         }
 
-        if (!/^\d{12}$/.test(aadhaar)) {
-            showToast('Aadhaar must be a 12-digit number.');
-            return;
-        }
+        function addUser() {
+            const fullName = document.getElementById('add-full-name').value;
+            const email = document.getElementById('add-email').value;
+            const aadhaar = document.getElementById('add-aadhaar').value;
+            const role = document.getElementById('add-role').value;
 
-        fetch('/api/users/add', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                fullName: fullName,
-                email: email,
-                aadhaarNumber: aadhaar,
-                role: role
+            if (!fullName || !email || !aadhaar) {
+                Swal.fire('Error', 'All fields are required.', 'error');
+                return;
+            }
+
+            fetch('/api/users/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName, email, aadhaarNumber: aadhaar, role })
             })
-        })
-        .then(response => {
-            if (response.ok) return response.json();
-            return response.json().then(err => { throw new Error(err.message || 'Failed to add user') });
-        })
-        .then(data => {
-            showToast(data.message);
-            bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
-            setTimeout(() => location.reload(), 1500);
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showToast('Error: ' + error.message);
-        });
-    }
-
-    // Generic table filter
-    function filterTable(inputId, tableBodyId) {
-        const input = document.getElementById(inputId);
-        const filter = input.value.toLowerCase();
-        const tbody = document.getElementById(tableBodyId);
-        const rows = tbody.getElementsByTagName('tr');
-
-        for (let i = 0; i < rows.length; i++) {
-            let text = rows[i].textContent.toLowerCase();
-            rows[i].style.display = text.includes(filter) ? '' : 'none';
+            .then(response => {
+                if (response.ok) return response.json();
+                return response.json().then(err => { throw new Error(err.message) });
+            })
+            .then(data => {
+                Swal.fire('Success', data.message, 'success');
+                setTimeout(() => location.reload(), 1500);
+            })
+            .catch(error => Swal.fire('Error', error.message, 'error'));
         }
-    }
 
-    // View RTO node
-    function viewRto(id, location) {
-        document.getElementById('rtoViewTitle').innerText = id + ' — ' + location;
-        document.getElementById('rtoViewBody').innerHTML = `
-            <div class="row g-2 small">
-                <div class="col-6"><strong>Node ID:</strong> ${id}</div>
-                <div class="col-6"><strong>Location:</strong> ${location}</div>
-                <div class="col-6"><strong>Applications Today:</strong> 34</div>
-                <div class="col-6"><strong>Approved:</strong> 28</div>
-                <div class="col-6"><strong>Pending:</strong> 6</div>
-                <div class="col-6"><strong>Revenue:</strong> ₹1.2L</div>
-            </div>`;
-        new bootstrap.Modal(document.getElementById('rtoViewModal')).show();
-    }
+        function triggerBackup() {
+            Swal.fire({
+                title: 'Trigger Database Backup?',
+                text: 'This will compile a complete database snapshot and save it on the secure master server.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#2563eb',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Yes, Backup Now!',
+                showLoaderOnConfirm: true,
+                preConfirm: () => {
+                    return fetch('/api/system/backup', { method: 'POST' })
+                        .then(response => {
+                            if (!response.ok) throw new Error(response.statusText);
+                            return response.json();
+                        })
+                        .catch(error => {
+                            Swal.showValidationMessage(`Request failed: ${error}`);
+                        });
+                },
+                allowOutsideClick: () => !Swal.isLoading()
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    Swal.fire({
+                        title: 'Backup Successful',
+                        html: `
+                            <p class="text-success fw-bold">${result.value.message}</p>
+                            <div class="text-start p-3 bg-light rounded text-monospace" style="font-family:'JetBrains Mono',monospace; font-size:0.8rem;">
+                                <strong>File:</strong> ${result.value.fileName}<br>
+                                <strong>Size:</strong> ${result.value.fileSize}<br>
+                                <strong>Checksum:</strong> ${result.value.checksum}
+                            </div>
+                        `,
+                        icon: 'success'
+                    });
+                }
+            });
+        }
 
-    // Init overview chart on load
-    initAqiChart();
-</script>
+        function clearSystemCache() {
+            Swal.fire({
+                title: 'Purge Redis Memory Cache?',
+                text: 'All session state and transient compliance checkpoints will be cleared.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Yes, Purge Cache!',
+                showLoaderOnConfirm: true,
+                preConfirm: () => {
+                    return fetch('/api/system/clear-cache', { method: 'POST' })
+                        .then(response => {
+                            if (!response.ok) throw new Error(response.statusText);
+                            return response.json();
+                        })
+                        .catch(error => {
+                            Swal.showValidationMessage(`Request failed: ${error}`);
+                        });
+                }
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    Swal.fire('Cache Purged', `${result.value.message} Freed memory: ${result.value.freedMemory}`, 'success');
+                }
+            });
+        }
+
+        function recalibrateAIModel() {
+            Swal.fire({
+                title: 'Recalibrate Compliance AI?',
+                text: 'This re-trains/re-aligns the AI decision boundaries with recent policy and audit records.',
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonColor: '#2563eb',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Recalibrate Engine',
+                showLoaderOnConfirm: true,
+                preConfirm: () => {
+                    return fetch('/api/system/recalibrate-ai', { method: 'POST' })
+                        .then(response => {
+                            if (!response.ok) throw new Error(response.statusText);
+                            return response.json();
+                        })
+                        .catch(error => {
+                            Swal.showValidationMessage(`Request failed: ${error}`);
+                        });
+                }
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    Swal.fire({
+                        title: 'Model Aligned',
+                        html: `
+                            <p class="text-success">${result.value.message}</p>
+                            <div class="text-start p-3 bg-light rounded text-monospace" style="font-family:'JetBrains Mono',monospace; font-size:0.8rem;">
+                                <strong>Retrained Logs:</strong> ${result.value.retrainedRecords}<br>
+                                <strong>Precision Rate:</strong> ${result.value.precision}
+                            </div>
+                        `,
+                        icon: 'success'
+                    });
+                }
+            });
+        }
+
+        function controlService(serviceName, action) {
+            Swal.fire({
+                title: `${action.charAt(0).toUpperCase() + action.slice(1)} service?`,
+                text: `Are you sure you want to dispatch a ${action} command to the ${serviceName}?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: action === 'stop' ? '#ef4444' : '#2563eb',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: `Yes, ${action} service`
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch('/api/system/control-service', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ service: serviceName, action: action })
+                    })
+                    .then(res => {
+                        if (res.ok) return res.json();
+                        throw new Error('Failed to execute command.');
+                    })
+                    .then(data => {
+                        Swal.fire('Executed', data.message, 'success');
+                    })
+                    .catch(err => Swal.fire('Error', err.message, 'error'));
+                }
+            });
+        }
+
+        function togglePolicy(policyName) {
+            const isChecked = event.target.checked;
+            fetch('/api/system/toggle-policy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ policy: policyName, enabled: isChecked })
+            })
+            .then(res => {
+                if (res.ok) return res.json();
+                throw new Error('Failed to update policy');
+            })
+            .then(data => {
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+                Toast.fire({
+                    icon: 'success',
+                    title: data.message
+                });
+            })
+            .catch(err => {
+                event.target.checked = !isChecked; // revert
+                Swal.fire('Error', err.message, 'error');
+            });
+        }
+
+        function investigateCase(element) {
+            const fraudCaseId = element.getAttribute('data-caseid');
+            Swal.fire({
+                title: 'Initiate Investigation',
+                text: 'Provide formal notes/remarks to assign this fraud case for forensics analysis.',
+                input: 'textarea',
+                inputPlaceholder: 'Type investigation remarks here...',
+                inputAttributes: {
+                    'aria-label': 'Type investigation remarks here'
+                },
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Submit Escalation',
+                preConfirm: (remarks) => {
+                    if (!remarks) {
+                        Swal.showValidationMessage('Remarks are required to open an investigation.');
+                    }
+                    return remarks;
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/api/fraud/${fraudCaseId}/status`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: 'Under Investigation', remarks: result.value })
+                    })
+                    .then(res => {
+                        if (res.ok) return res.json();
+                        throw new Error('Failed to update case');
+                    })
+                    .then(data => {
+                        Swal.fire('Escalated', data.message, 'success');
+                        setTimeout(() => location.reload(), 1500);
+                    })
+                    .catch(err => Swal.fire('Error', err.message, 'error'));
+                }
+            });
+        }
+
+        function editUserInfo(element) {
+            const fullName = element.getAttribute('data-fullname');
+            const email = element.getAttribute('data-email');
+            const role = element.getAttribute('data-role');
+            Swal.fire({
+                title: 'Edit Personnel Account',
+                html: `
+                    <div class="text-start">
+                        <label class="form-label fw-bold small">Full Name</label>
+                        <input type="text" id="edit-name" class="form-control mb-3" value="${fullName}">
+                        <label class="form-label fw-bold small">Role Assigned</label>
+                        <select id="edit-role" class="form-select">
+                            <option value="ADMIN" ${role === 'ADMIN' ? 'selected' : ''}>System Admin</option>
+                            <option value="RTO" ${role === 'RTO' ? 'selected' : ''}>RTO Officer</option>
+                            <option value="INSPECTOR" ${role === 'INSPECTOR' ? 'selected' : ''}>PUC Inspector</option>
+                            <option value="CITIZEN" ${role === 'CITIZEN' ? 'selected' : ''}>Citizen</option>
+                        </select>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonColor: '#2563eb',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Save Changes',
+                preConfirm: () => {
+                    const editName = document.getElementById('edit-name').value;
+                    const editRole = document.getElementById('edit-role').value;
+                    if (!editName) {
+                        Swal.showValidationMessage('Name cannot be empty.');
+                    }
+                    return { fullName: editName, role: editRole };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch('/api/users/update', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: email, fullName: result.value.fullName, role: result.value.role })
+                    })
+                    .then(res => {
+                        if (res.ok) return res.json();
+                        throw new Error('Failed to update user details.');
+                    })
+                    .then(data => {
+                        Swal.fire('Success', data.message, 'success');
+                        setTimeout(() => location.reload(), 1500);
+                    })
+                    .catch(err => Swal.fire('Error', err.message, 'error'));
+                }
+            });
+        }
+
+        function filterUserDirectory() {
+            const query = document.getElementById('user-search-input').value.toLowerCase();
+            const roleFilter = document.getElementById('user-role-filter').value;
+            const rows = document.querySelectorAll('#user-directory-table tbody tr');
+
+            rows.forEach(row => {
+                const name = row.querySelector('.name-cell') ? row.querySelector('.name-cell').textContent.toLowerCase() : '';
+                const email = row.querySelector('.email-cell') ? row.querySelector('.email-cell').textContent.toLowerCase() : '';
+                const role = row.querySelector('.role-cell') ? row.querySelector('.role-cell').textContent : '';
+
+                const matchesQuery = name.includes(query) || email.includes(query);
+                const matchesRole = !roleFilter || role === roleFilter;
+
+                if (matchesQuery && matchesRole) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        function filterSystemLogs() {
+            const query = document.getElementById('log-search-input').value.toLowerCase();
+            const statusFilter = document.getElementById('log-level-filter').value;
+            const rows = document.querySelectorAll('#system-logs-table tbody tr');
+
+            rows.forEach(row => {
+                const user = row.querySelector('.email-cell') ? row.querySelector('.email-cell').textContent.toLowerCase() : '';
+                const action = row.querySelector('.action-cell') ? row.querySelector('.action-cell').textContent.toLowerCase() : '';
+                const resource = row.querySelector('.resource-cell') ? row.querySelector('.resource-cell').textContent.toLowerCase() : '';
+                const statusBadge = row.querySelector('.status-badge') ? row.querySelector('.status-badge').textContent : '';
+
+                const matchesQuery = user.includes(query) || action.includes(query) || resource.includes(query);
+                const matchesStatus = !statusFilter || statusBadge === statusFilter;
+
+                if (matchesQuery && matchesStatus) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        function exportLogs() {
+            const rows = document.querySelectorAll('#system-logs-table tr');
+            let csvContent = "data:text/csv;charset=utf-8,";
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('th, td');
+                const rowData = Array.from(cells).map(cell => `"${cell.textContent.trim().replace(/"/g, '""')}"`).join(",");
+                csvContent += rowData + "\r\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `IVTMS_system_logs_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function pingNode(nodeId) {
+            Swal.fire({
+                title: `Pinging node ${nodeId}...`,
+                text: 'Testing remote round-trip latency.',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                    fetch(`/api/system/ping-node/${nodeId}`, { method: 'POST' })
+                    .then(res => {
+                        if (res.ok) return res.json();
+                        throw new Error('Connection failed');
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                title: `Node ${nodeId} Online`,
+                                html: `<strong>Status:</strong> <span class="text-success">${data.status}</span><br><strong>RTT Latency:</strong> ${data.latency}`,
+                                icon: 'success'
+                            });
+                        } else {
+                            Swal.fire({
+                                title: `Node ${nodeId} Timeout`,
+                                text: data.message,
+                                icon: 'error'
+                            });
+                        }
+                    })
+                    .catch(err => {
+                        Swal.fire('Node Offline', err.message, 'error');
+                    });
+                }
+            });
+        }
+
+        function restartNode(nodeId) {
+            Swal.fire({
+                title: `Dispatched Reboot to ${nodeId}?`,
+                text: 'This will temporarily interrupt relay node communication for 15 seconds.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Yes, Graceful Reboot Node'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'Dispatched Sequence...',
+                        allowOutsideClick: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                            fetch(`/api/system/restart-node/${nodeId}`, { method: 'POST' })
+                            .then(res => {
+                                if (res.ok) return res.json();
+                                throw new Error('Reboot failed');
+                            })
+                            .then(data => {
+                                Swal.fire('Reboot Initialized', data.message, 'success');
+                                setTimeout(() => location.reload(), 1500);
+                            })
+                            .catch(err => Swal.fire('Error', err.message, 'error'));
+                        }
+                    });
+                }
+            });
+        }
+    </script>
 </body>
 </html>

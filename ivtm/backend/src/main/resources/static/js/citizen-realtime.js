@@ -39,20 +39,21 @@
         // Find all status badges in the page with the matching app ID
         var rows = document.querySelectorAll('[data-app-id="' + appId + '"]');
         var statusClassMap = {
-            'PENDING_APPROVAL': ['bg-primary', 'Pending Approval'],
-            'APPROVED': ['bg-success', 'Approved'],
-            'REJECTED': ['bg-danger', 'Rejected'],
-            'ACTION_REQUIRED': ['bg-warning', 'Action Required'],
-            'UNDER_REVIEW': ['bg-info', 'Under Review'],
-            'HOLD': ['bg-secondary', 'On Hold'],
-            'ESCALATED': ['bg-dark', 'Escalated']
+            'PENDING_APPROVAL': ['badge-warning', 'Pending Approval'],
+            'PENDING_REVIEW': ['badge-warning', 'Pending Review'],
+            'APPROVED': ['badge-success', 'Approved'],
+            'REJECTED': ['badge-danger', 'Rejected'],
+            'ACTION_REQUIRED': ['badge-warning', 'Action Required'],
+            'UNDER_REVIEW': ['bg-info text-white', 'Under Review'],
+            'HOLD': ['badge-warning', 'On Hold'],
+            'ESCALATED': ['bg-dark text-white', 'Escalated']
         };
-        var mapped = statusClassMap[newStatus] || ['bg-secondary', newStatus.replace(/_/g,' ')];
+        var mapped = statusClassMap[newStatus] || ['badge-secondary', newStatus.replace(/_/g,' ')];
 
         rows.forEach(function (row) {
             var badge = row.querySelector('.app-status-badge');
             if (badge) {
-                badge.className = 'badge app-status-badge ' + mapped[0];
+                badge.className = 'badge-pill app-status-badge ' + mapped[0];
                 badge.textContent = mapped[1];
             }
         });
@@ -60,33 +61,17 @@
         // Also update any visible status text spans with matching data attributes
         document.querySelectorAll('[data-status-for="' + appId + '"]').forEach(function (el) {
             el.textContent = mapped[1];
-            el.className = el.className.replace(/bg-\w+/, mapped[0]);
+            el.className = el.className.replace(/badge-\w+|bg-\w+/, mapped[0]);
         });
     }
 
     // ── Helper: refresh applications list via AJAX ─────────────────────────
     async function refreshApplicationsList() {
-        try {
-            var res = await fetch('/api/user/applications');
-            if (!res.ok) return;
-            var apps = await res.json();
-            if (!Array.isArray(apps)) return;
-
-            // Update individual row statuses found on page
-            apps.forEach(function (app) {
-                updateApplicationRowStatus(app.appId, app.status);
-
-                // Update ETA text if element exists
-                var etaEl = document.querySelector('[data-eta-for="' + app.appId + '"]');
-                if (etaEl) etaEl.textContent = app.estimatedProcessingTime || '';
-
-                // Update remarks if element exists
-                var remarksEl = document.querySelector('[data-remarks-for="' + app.appId + '"]');
-                if (remarksEl && app.remarks) remarksEl.textContent = app.remarks;
-            });
-        } catch (err) {
-            console.warn('[Citizen] Refresh failed:', err);
-        }
+        // We reload the page to ensure server-side rendered elements (like the Resolve button)
+        // are correctly added or removed based on the new status.
+        setTimeout(function() {
+            window.location.reload();
+        }, 1500);
     }
 
     // ── Helper: update notification badge ──────────────────────────────────
@@ -166,10 +151,7 @@
         connectSse();
         refreshCitizenNotifBadge();
 
-        // Polling fallback: refresh applications every 30 seconds
-        setInterval(refreshApplicationsList, 30000);
-
-        // Refresh notification badge every 60 seconds
+        // Polling fallback: refresh notification badge every 60 seconds
         setInterval(refreshCitizenNotifBadge, 60000);
     });
 

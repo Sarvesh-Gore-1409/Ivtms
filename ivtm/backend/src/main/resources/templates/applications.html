@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/theme :: theme_head('Applications Ledger')}"></head>
+<body>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: sidebar('applications')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Topbar -->
+        <div th:replace="~{fragments/topbar :: topbar_header}"></div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="fw-bold mb-1 h3" style="color: var(--text-main);"><i class="bi bi-file-earmark-text me-2 text-primary"></i>RTO Applications Registry &amp; Queue</h1>
+                    <p class="text-muted mb-0 small">Audit, review, approve, or reject vehicle registration and permit request applications.</p>
+                </div>
+                <a href="/dashboard/rto" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="panel">
+                <!-- Filter Panel -->
+                <div id="filterPanel" class="filter-panel" th:style="${status != null or riskLevel != null or fromDate != null or toDate != null or applicationType != null} ? 'display:block;' : 'display:none;'">
+                    <form th:action="@{/applications}" method="GET">
+                        <div class="filter-group">
+                            <label>Status</label>
+                            <select name="status" class="form-select">
+                                <option value="">All Statuses</option>
+                                <option value="PENDING_REVIEW" th:selected="${status == 'PENDING_REVIEW'}">Pending Review</option>
+                                <option value="PENDING_APPROVAL" th:selected="${status == 'PENDING_APPROVAL'}">Pending Approval</option>
+                                <option value="APPROVED" th:selected="${status == 'APPROVED'}">Approved</option>
+                                <option value="REJECTED" th:selected="${status == 'REJECTED'}">Rejected</option>
+                                <option value="ACTION_REQUIRED" th:selected="${status == 'ACTION_REQUIRED'}">Action Required</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Risk Level</label>
+                            <select name="riskLevel" class="form-select">
+                                <option value="">All Risk Levels</option>
+                                <option value="LOW" th:selected="${riskLevel == 'LOW'}">Low</option>
+                                <option value="MEDIUM" th:selected="${riskLevel == 'MEDIUM'}">Medium</option>
+                                <option value="HIGH" th:selected="${riskLevel == 'HIGH'}">High</option>
+                                <option value="CRITICAL" th:selected="${riskLevel == 'CRITICAL'}">Critical</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Application Type</label>
+                            <select name="applicationType" class="form-select">
+                                <option value="">All Types</option>
+                                <option value="New Registration" th:selected="${applicationType == 'New Registration'}">New Registration</option>
+                                <option value="Re-Registration" th:selected="${applicationType == 'Re-Registration'}">Re-Registration</option>
+                                <option value="Ownership Transfer" th:selected="${applicationType == 'Ownership Transfer'}">Ownership Transfer</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>From Date</label>
+                            <input type="date" name="fromDate" class="form-control" th:value="${fromDate}"/>
+                        </div>
+                        <div class="filter-group">
+                            <label>To Date</label>
+                            <input type="date" name="toDate" class="form-control" th:value="${toDate}"/>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary rounded-pill px-3">Apply</button>
+                            <a th:href="@{/applications}" class="btn btn-outline-secondary rounded-pill px-3 d-flex align-items-center justify-content-center" style="text-decoration: none;">Clear</a>
+                        </div>
+                    </form>
+                </div>
+                <div class="panel-header flex-column align-items-stretch gap-3">
+                    <div class="d-flex justify-content-between align-items-center w-100">
+                        <h2 class="panel-title">Applications Ledger</h2>
+                        <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="location.reload()">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh Queue
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive mt-3">
+                    <table class="table" id="applications-table">
+                        <thead>
+                            <tr>
+                                <th>APP ID</th>
+                                <th>Owner Name</th>
+                                <th>Application Type</th>
+                                <th>Submission Date</th>
+                                <th>Risk Level</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="app : ${allApplications}" th:id="'app-row-' + ${app.id}">
+                                <td class="fw-bold font-monospace" th:text="${'APP-2024-' + app.id}">APP-2024-1258</td>
+                                <td class="fw-medium" th:text="${app.applicantName}">John Doe</td>
+                                <td>
+                                    <span th:if="${app.type == 'Vehicle Registration' or app.type == 'New Registration' or app.type == 'Re-Registration'}" class="badge bg-info text-dark" th:text="${app.type}">Vehicle Registration</span>
+                                    <span th:if="${app.type == 'Ownership Transfer'}" class="badge bg-purple text-white" th:text="${app.type}">Ownership Transfer</span>
+                                    <span th:if="${app.type == 'Re-Application'}" class="badge bg-warning text-dark" th:text="${app.type}">Re-Application</span>
+                                    <span th:if="${app.type != 'Vehicle Registration' and app.type != 'New Registration' and app.type != 'Re-Registration' and app.type != 'Ownership Transfer' and app.type != 'Re-Application'}" class="badge bg-success text-white" th:text="${app.type}">Permit Application</span>
+                                </td>
+                                <td th:text="${#temporals.format(app.submittedAt, 'dd MMM yyyy, hh:mm a')}">18 May 2024, 10:30 AM</td>
+                                <td>
+                                    <span th:if="${app.fraudRiskScore != null and app.fraudRiskScore > 70}" class="badge bg-danger text-white">High</span>
+                                    <span th:if="${app.fraudRiskScore != null and app.fraudRiskScore > 30 and app.fraudRiskScore <= 70}" class="badge bg-warning text-dark">Medium</span>
+                                    <span th:if="${app.fraudRiskScore == null or app.fraudRiskScore <= 30}" class="badge bg-success text-white">Low</span>
+                                </td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${app.status == 'APPROVED' ? 'bg-success' : 
+                                                           (app.status == 'REJECTED' ? 'bg-danger' : 
+                                                           (app.status == 'ACTION_REQUIRED' ? 'bg-info' : 
+                                                           'bg-warning text-dark'))}" 
+                                          th:text="${app.status}">Pending</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <a class="btn btn-xs btn-outline-primary py-1 px-2" style="font-size: 0.75rem;" 
+                                           th:href="@{/applications/{id}(id=${app.id})}" title="Inspect Application">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                        <button class="btn btn-xs btn-success py-1 px-2" style="font-size: 0.75rem;"
+                                                th:if="${app.status == 'PENDING_APPROVAL' or app.status == 'PENDING_REVIEW'}"
+                                                th:onclick="'verifyApplication(' + ${app.id} + ', true)'">
+                                            Approve
+                                        </button>
+                                        <button class="btn btn-xs btn-danger py-1 px-2" style="font-size: 0.75rem;"
+                                                th:if="${app.status == 'PENDING_APPROVAL' or app.status == 'PENDING_REVIEW'}"
+                                                th:onclick="'verifyApplication(' + ${app.id} + ', false)'">
+                                            Reject
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(allApplications)}">
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="bi bi-file-earmark-check mb-3 d-block" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                                    <p>No applications registered in queue.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        async function verifyApplication(appId, approve) {
+            const actionText = approve ? 'APPROVE' : 'REJECT';
+            const confirmColor = approve ? '#10b981' : '#ef4444';
+            
+            const result = await Swal.fire({
+                title: `${actionText} Application?`,
+                text: `Are you sure you want to ${approve ? 'approve' : 'reject'} this application?`,
+                icon: 'warning',
+                input: approve ? 'text' : 'textarea',
+                inputLabel: approve ? 'Remarks (Optional)' : 'Rejection Reason (Required)',
+                inputPlaceholder: 'Enter description here...',
+                showCancelButton: true,
+                confirmButtonColor: confirmColor,
+                confirmButtonText: approve ? 'Approve' : 'Reject',
+                preConfirm: (value) => {
+                    if (!approve && !value) {
+                        Swal.showValidationMessage('Rejection reason is required!');
+                    }
+                    return value;
+                }
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                // Determine API endpoint - there is usually a post mapping in ApplicationController
+                const response = await fetch(`/api/applications/${appId}/review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        status: approve ? 'APPROVED' : 'REJECTED', 
+                        remarks: result.value || '' 
+                    })
+                });
+
+                if (response.ok) {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: `Application has been ${approve ? 'approved' : 'rejected'}.`,
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', 'Failed to update application status.', 'error');
+                }
+            } catch (e) {
+                Swal.fire('Error', 'Network error occurred.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

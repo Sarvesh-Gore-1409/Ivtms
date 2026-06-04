@@ -7,8 +7,9 @@ Requires: MySQL on localhost:3306 with database ivtms_db.
 Uses DB_USERNAME / DB_PASSWORD env vars; if unset or still the yml placeholders, defaults to root with an empty password (override if your MySQL uses a different account).
 #>
 # MySQL credentials (see application.yml). Override placeholders from machine-wide env if present.
-if (-not $env:DB_USERNAME -or $env:DB_USERNAME -eq "your_db_user") { $env:DB_USERNAME = "Sarvesh" }
-if (-not $env:DB_PASSWORD -or $env:DB_PASSWORD -eq "your_db_password") { $env:DB_PASSWORD = "Sarvesh@1409" }
+# Force MySQL credentials to match your local 'root' / 'root' configuration
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "root"
 
 $ErrorActionPreference = "Stop"
 $backendRoot = $PSScriptRoot
