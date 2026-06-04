@@ -1,0 +1,10 @@
+# Ignored temporary and test files
+test.txt
+todo.md
+
+# Ignored logs and cookies
+ivtm/backend/cookies.txt
+ivtm/backend/error.log
+
+# Ignored massive folders
+system-prompts-and-models-of-ai-tools/
